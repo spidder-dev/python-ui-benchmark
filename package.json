@@ -1,0 +1,9 @@
+{
+  "name": "python-ui-benchmark",
+  "private": true,
+  "description": "Measures one app written in seven Python web UI frameworks",
+  "license": "MIT",
+  "dependencies": {
+    "playwright": "^1.63.0"
+  }
+}

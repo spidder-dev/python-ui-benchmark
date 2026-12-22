@@ -1,0 +1,8 @@
+__pycache__/
+apps/spidder/dist/
+apps/reflex/.web/
+apps/reflex/.states/
+apps/reflex/reflex.lock
+apps/*/.nicegui/
+node_modules/
+venvs/

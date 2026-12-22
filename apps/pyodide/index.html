@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Team directory</title>
+<style>body{font-family:system-ui,sans-serif;max-width:36rem;margin:0 auto;padding:24px}</style></head>
+<body>
+<div id="app">Loading Python…</div>
+<script src="./pyodide.js"></script>
+<script>
+  // The floor for Python-in-the-browser (PyScript, stlite, Shinylive, marimo WASM all add to this):
+  // CPython compiled to WebAssembly, no framework, building the same app with the DOM directly.
+  (async () => {
+    const py = await loadPyodide({ indexURL: "./" });
+    const [data, main] = await Promise.all([fetch("data.py").then((r) => r.text()), fetch("main.py").then((r) => r.text())]);
+    py.FS.writeFile("data.py", data);
+    await py.runPythonAsync(main);
+  })();
+</script>
+</body>
+</html>
