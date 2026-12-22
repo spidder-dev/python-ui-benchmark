@@ -109,6 +109,7 @@ async function load(browser) {
 
 async function interact(browser) {
   const { context, page } = await newPage(browser, opts.profile);
+  await open(page, Date.now());
   await firstSearch(page, Date.now());   // a first search, so every app is running and warmed up the same way
   await search(page, "", TOTAL);
   const box = page.locator('[placeholder="Search by name or role"]').first();
