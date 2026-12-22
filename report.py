@@ -47,6 +47,13 @@ def table(head, lines):
     return "\n".join(out)
 
 
+def cell(rows, key, fmt):
+    """A median, and how many runs failed (stopped on a wrong answer) when any did."""
+    n, bad = len(rows), sum(1 for r in rows if r.get(key) is None)
+    v = fmt(med(rows, key))
+    return v + (f" ({bad} of {n} runs failed)" if bad else "")
+
+
 def loads_table(data, profiles):
     head = ["Framework", "Download (gzip)"]
     for p in profiles:
@@ -59,7 +66,7 @@ def loads_table(data, profiles):
         first = v[f"load_{profiles[0]}"]
         line = [NAMES[k], size((med(first, "gzip_bytes") or 0) + (med(first, "ws_bytes") or 0))]
         for p in profiles:
-            line += [ms(med(v[f"load_{p}"], "content_ms")), ms(med(v[f"load_{p}"], "usable_ms")), ms(med(v[f"search_{p}"], "search_ms"))]
+            line += [ms(med(v[f"load_{p}"], "content_ms")), cell(v[f"load_{p}"], "usable_ms", ms), cell(v[f"search_{p}"], "search_ms", ms)]
         lines.append(line)
     return table(head, lines)
 

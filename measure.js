@@ -81,12 +81,16 @@ async function firstSearch(page, t0, limit = 240000) {
     return { at: Date.now(), seen: activity };
   };
   let typed = await type();
+  let shown = null, since = Date.now();
   try {
     while (Date.now() - t0 < limit) {
       const s = await page.evaluate(([sel, hits, total]) => ({ ok: document.body.innerText.includes(hits), moved: !document.body.innerText.includes(total),
-                                                               value: (document.querySelector(sel) || {}).value }), [sel, HITS, TOTAL]);
+                                                               value: (document.querySelector(sel) || {}).value, text: document.body.innerText.length }), [sel, HITS, TOTAL]);
       if (s.ok) return Date.now() - t0;
+      if (s.text !== shown) { shown = s.text; since = Date.now(); }
       const live = activity > typed.seen || s.moved;
+      // A live page that shows a wrong answer and has stopped changing for 30 s lost the search: a failed run
+      if (live && s.value === "eng" && Date.now() - since > 30000) throw new Error("stale: the page stopped on a wrong answer");
       if (s.value !== "eng" || (!live && Date.now() - typed.at > 300)) typed = await type();
       await page.waitForTimeout(50);
     }
@@ -108,31 +112,37 @@ async function load(browser) {
   page.on("websocket", (ws) => ws.on("framereceived", (f) => { if (counting) wsBytes += typeof f.payload === "string" ? Buffer.byteLength(f.payload) : f.payload.length; }));
   const t0 = Date.now();
   const content = await open(page, t0);
-  const usable = await firstSearch(page, t0);   // usable: a search typed now gives the right answer
+  let usable = null, failed = null;   // usable: a search typed now gives the right answer
+  try { usable = await firstSearch(page, t0); } catch (e) { failed = String(e.message || e).slice(0, 80); }
   counting = false;   // bytes are counted up to the first working search
   await page.waitForTimeout(1500);
   const sum = (k, f = () => true) => bodies.filter(f).reduce((a, b) => a + b[k], 0);
   const isJs = (b) => /javascript|ecmascript/.test(b.type) || /\.m?js(\?|$)/.test(b.url);
   const isWasm = (b) => /wasm/.test(b.type) || /\.wasm(\?|$)/.test(b.url) || /\.zip(\?|$)/.test(b.url);
   await context.close();
-  return { content_ms: content, usable_ms: usable, requests, raw_bytes: sum("raw"), gzip_bytes: sum("gz"), js_gzip_bytes: sum("gz", isJs), wasm_gzip_bytes: sum("gz", isWasm), ws_bytes: wsBytes };
+  return { content_ms: content, usable_ms: usable, failed, requests, raw_bytes: sum("raw"), gzip_bytes: sum("gz"), js_gzip_bytes: sum("gz", isJs), wasm_gzip_bytes: sum("gz", isWasm), ws_bytes: wsBytes };
 }
 
 async function interact(browser) {
   const { context, page } = await newPage(browser, opts.profile);
   await open(page, Date.now());
-  await firstSearch(page, Date.now());   // a first search, so every app is running and warmed up the same way
-  await search(page, "", TOTAL);
-  const box = page.locator('[placeholder="Search by name or role"]').first();
-  await box.click();
-  await page.keyboard.type("en");
-  const t0 = Date.now();
-  await page.keyboard.type("g");
-  if (opts.enter) await page.keyboard.press("Enter");
-  await page.waitForFunction(SHOWS, HITS, { timeout: 60000, polling: "raf" });
-  const ms = Date.now() - t0;
-  await context.close();
-  return { search_ms: ms };
+  try {
+    await firstSearch(page, Date.now());   // a first search, so every app is running and warmed up the same way
+    await search(page, "", TOTAL);
+    const box = page.locator('[placeholder="Search by name or role"]').first();
+    await box.click();
+    await page.keyboard.type("en");
+    const t0 = Date.now();
+    await page.keyboard.type("g");
+    if (opts.enter) await page.keyboard.press("Enter");
+    await page.waitForFunction(SHOWS, HITS, { timeout: 30000, polling: "raf" });
+    const ms = Date.now() - t0;
+    await context.close();
+    return { search_ms: ms, failed: null };
+  } catch (e) {
+    await context.close();
+    return { search_ms: null, failed: String(e.message || e).split("\n")[0].slice(0, 80) };   // the search never showed the right answer
+  }
 }
 
 async function axe(browser) {

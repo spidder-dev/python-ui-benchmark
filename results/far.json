@@ -306,7 +306,61 @@
   ]
  },
  "nicegui": {
-  "error": "Error: no search worked"
+  "load_far": [
+   {
+    "run": 0,
+    "content_ms": 1366,
+    "usable_ms": 1746,
+    "failed": null,
+    "requests": 15,
+    "raw_bytes": 1544003,
+    "gzip_bytes": 447842,
+    "js_gzip_bytes": 360569,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 14284
+   },
+   {
+    "run": 1,
+    "content_ms": 1347,
+    "usable_ms": 1644,
+    "failed": null,
+    "requests": 15,
+    "raw_bytes": 1544003,
+    "gzip_bytes": 447842,
+    "js_gzip_bytes": 360569,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 14284
+   },
+   {
+    "run": 2,
+    "content_ms": 1356,
+    "usable_ms": 1750,
+    "failed": null,
+    "requests": 15,
+    "raw_bytes": 1544003,
+    "gzip_bytes": 447842,
+    "js_gzip_bytes": 360569,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 14284
+   }
+  ],
+  "search_far": [
+   {
+    "run": 0,
+    "search_ms": 54,
+    "failed": null
+   },
+   {
+    "run": 1,
+    "search_ms": 54,
+    "failed": null
+   },
+   {
+    "run": 2,
+    "search_ms": 54,
+    "failed": null
+   }
+  ]
  },
  "reflex": {
   "load_far": [
