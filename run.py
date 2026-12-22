@@ -14,6 +14,8 @@ Suites (results/<suite>.json, and a table in results/<suite>.md):
     crowd      test 8: 30 users searching at once on this one machine
 
 "spidder-prerender" is spidder built with `--prerender` (test 3): name it to include it.
+Every app is measured through the same nginx with gzip on (PROXY=0 measures each server directly);
+the server CPU and memory figures are the app's own, without nginx.
 Reflex's server start includes the production build `reflex run --env prod` does each time it starts.
 BENCH_VENVS holds one virtualenv per framework (venv-streamlit, venv-gradio, ..., venv-spidder for the
 footprint); SPIDDER is the spidder command; PYODIDE is the folder of the `pyodide` npm package.
@@ -134,28 +136,75 @@ def wait_http(url, timeout=600):
     raise TimeoutError(url)
 
 
+PROXY = os.environ.get("PROXY", "1") != "0"   # every app behind the same gzip proxy (nginx), as in production
+NGINX_CONF = """worker_processes 1;
+pid {dir}/nginx.pid;
+error_log {dir}/error.log warn;
+events {{ worker_connections 1024; }}
+http {{
+  access_log off;
+  client_body_temp_path {dir}/body; proxy_temp_path {dir}/proxy; fastcgi_temp_path {dir}/fastcgi;
+  uwsgi_temp_path {dir}/uwsgi; scgi_temp_path {dir}/scgi;
+  gzip on; gzip_comp_level 6; gzip_min_length 256; gzip_proxied any; gzip_vary on;
+  gzip_types text/plain text/css text/javascript application/javascript application/json application/wasm
+             application/octet-stream text/x-python image/svg+xml;
+  map $http_upgrade $connection_upgrade {{ default upgrade; '' close; }}
+  server {{
+    listen 127.0.0.1:{port};
+    location / {{
+      proxy_pass http://127.0.0.1:{upstream};
+      proxy_http_version 1.1;
+      proxy_set_header Upgrade $http_upgrade;
+      proxy_set_header Connection $connection_upgrade;
+      proxy_set_header Host $http_host;
+      proxy_buffering off;
+      proxy_read_timeout 3600s;
+    }}
+  }}
+}}
+"""
+
+
 class Server:
     def __init__(self, name, variant):
         self.name, self.variant = name, variant
         self.port = PORTS[name]
-        self.url = f"http://127.0.0.1:{self.port}/"
-        if any(c.laddr.port == self.port and c.status == psutil.CONN_LISTEN for c in psutil.net_connections("tcp")):
-            raise RuntimeError(f"port {self.port} is already in use: stop whatever is on it first")
+        self.proxy_port = self.port + 1000
+        self.app_url = f"http://127.0.0.1:{self.port}/"
+        self.url = f"http://127.0.0.1:{self.proxy_port}/" if PROXY else self.app_url
+        self.nginx = None
+        for port in (self.port, self.proxy_port):
+            if any(c.laddr.port == port and c.status == psutil.CONN_LISTEN for c in psutil.net_connections("tcp")):
+                raise RuntimeError(f"port {port} is already in use: stop whatever is on it first")
         work = workdir(name, variant)
         cmd = command(name, work, self.port)   # builds static apps first
         self.log = open(VENVS / f"server-{variant}-{name}.log", "w")
         t = time.time()
-        self.proc = subprocess.Popen(cmd, cwd=work, stdout=self.log, stderr=subprocess.STDOUT, start_new_session=True, env=self.env())
-        wait_http(self.url)
+        env = self.env()
+        if PROXY and source(name) == "reflex":   # Reflex's documented setup behind a proxy: tell it its public address
+            env["REFLEX_API_URL"] = env["REFLEX_DEPLOY_URL"] = self.url.rstrip("/")
+        self.proc = subprocess.Popen(cmd, cwd=work, stdout=self.log, stderr=subprocess.STDOUT, start_new_session=True, env=env)
+        wait_http(self.app_url)
         self.start_s = time.time() - t
         if self.proc.poll() is not None:
             raise RuntimeError(f"{name}'s server exited; see its log")
+        if PROXY:
+            d = VENVS / f"nginx-{self.proxy_port}"
+            shutil.rmtree(d, ignore_errors=True)
+            d.mkdir(parents=True)
+            (d / "nginx.conf").write_text(NGINX_CONF.format(dir=d, port=self.proxy_port, upstream=self.port))
+            self.nginx = subprocess.Popen(["nginx", "-c", str(d / "nginx.conf"), "-g", "daemon off;"], stdout=self.log,
+                                          stderr=subprocess.STDOUT, start_new_session=True)
+            wait_http(self.url, timeout=30)
 
     @staticmethod
     def env():
         return {**os.environ, "PATH": f"/root/.bun/bin:{os.environ['PATH']}", "GRADIO_ANALYTICS_ENABLED": "False", "REFLEX_TELEMETRY_ENABLED": "False"}
 
     def stop(self):
+        if self.nginx:
+            self.nginx.terminate()
+            self.nginx.wait(timeout=10)
         for sig in (signal.SIGTERM, signal.SIGKILL):
             try:
                 os.killpg(self.proc.pid, sig)
