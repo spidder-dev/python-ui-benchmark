@@ -1,6 +1,54 @@
 {
  "spidder-prerender": {
-  "error": "TimeoutError: locator.click: Timeout 30000ms exceeded."
+  "load_far": [
+   {
+    "run": 0,
+    "content_ms": 358,
+    "usable_ms": 790,
+    "requests": 3,
+    "raw_bytes": 50981,
+    "gzip_bytes": 10047,
+    "js_gzip_bytes": 6330,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   },
+   {
+    "run": 1,
+    "content_ms": 352,
+    "usable_ms": 758,
+    "requests": 3,
+    "raw_bytes": 50981,
+    "gzip_bytes": 10047,
+    "js_gzip_bytes": 6330,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   },
+   {
+    "run": 2,
+    "content_ms": 350,
+    "usable_ms": 819,
+    "requests": 3,
+    "raw_bytes": 50981,
+    "gzip_bytes": 10047,
+    "js_gzip_bytes": 6330,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   }
+  ],
+  "search_far": [
+   {
+    "run": 0,
+    "search_ms": 8
+   },
+   {
+    "run": 1,
+    "search_ms": 7
+   },
+   {
+    "run": 2,
+    "search_ms": 9
+   }
+  ]
  },
  "spidder": {
   "load_far": [
@@ -309,6 +357,54 @@
   ]
  },
  "reflex": {
-  "error": "TimeoutError: locator.click: Timeout 30000ms exceeded."
+  "load_far": [
+   {
+    "run": 0,
+    "content_ms": 365,
+    "usable_ms": 2903,
+    "requests": 12,
+    "raw_bytes": 1563616,
+    "gzip_bytes": 345179,
+    "js_gzip_bytes": 257426,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 8798
+   },
+   {
+    "run": 1,
+    "content_ms": 347,
+    "usable_ms": 2832,
+    "requests": 12,
+    "raw_bytes": 1563616,
+    "gzip_bytes": 345178,
+    "js_gzip_bytes": 257426,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 8798
+   },
+   {
+    "run": 2,
+    "content_ms": 351,
+    "usable_ms": 2859,
+    "requests": 12,
+    "raw_bytes": 1563616,
+    "gzip_bytes": 345177,
+    "js_gzip_bytes": 257426,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 8798
+   }
+  ],
+  "search_far": [
+   {
+    "run": 0,
+    "search_ms": 324
+   },
+   {
+    "run": 1,
+    "search_ms": 328
+   },
+   {
+    "run": 2,
+    "search_ms": 327
+   }
+  ]
  }
 }
