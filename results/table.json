@@ -603,8 +603,8 @@
   "load_desktop": [
    {
     "run": 0,
-    "content_ms": 227,
-    "usable_ms": 684,
+    "content_ms": 251,
+    "usable_ms": 707,
     "requests": 14,
     "raw_bytes": 1654689,
     "gzip_bytes": 370600,
@@ -614,19 +614,19 @@
    },
    {
     "run": 1,
-    "content_ms": 203,
-    "usable_ms": 583,
+    "content_ms": 226,
+    "usable_ms": 620,
     "requests": 14,
     "raw_bytes": 1654689,
-    "gzip_bytes": 370599,
+    "gzip_bytes": 370600,
     "js_gzip_bytes": 280911,
     "wasm_gzip_bytes": 0,
     "ws_bytes": 32205
    },
    {
     "run": 2,
-    "content_ms": 167,
-    "usable_ms": 557,
+    "content_ms": 235,
+    "usable_ms": 622,
     "requests": 14,
     "raw_bytes": 1654689,
     "gzip_bytes": 370601,
@@ -638,47 +638,47 @@
   "search_desktop": [
    {
     "run": 0,
-    "search_ms": 323
-   },
-   {
-    "run": 1,
     "search_ms": 325
    },
    {
+    "run": 1,
+    "search_ms": 323
+   },
+   {
     "run": 2,
-    "search_ms": 321
+    "search_ms": 312
    }
   ],
   "load_phone": [
    {
     "run": 0,
-    "content_ms": 2916,
-    "usable_ms": 3895,
+    "content_ms": 2962,
+    "usable_ms": 4043,
     "requests": 14,
     "raw_bytes": 1654689,
-    "gzip_bytes": 370600,
+    "gzip_bytes": 370599,
     "js_gzip_bytes": 280911,
     "wasm_gzip_bytes": 0,
     "ws_bytes": 32205
    },
    {
     "run": 1,
-    "content_ms": 2824,
-    "usable_ms": 3780,
+    "content_ms": 3019,
+    "usable_ms": 3983,
     "requests": 14,
     "raw_bytes": 1654689,
-    "gzip_bytes": 370600,
+    "gzip_bytes": 370601,
     "js_gzip_bytes": 280911,
     "wasm_gzip_bytes": 0,
     "ws_bytes": 32205
    },
    {
     "run": 2,
-    "content_ms": 2741,
-    "usable_ms": 3614,
+    "content_ms": 2987,
+    "usable_ms": 4016,
     "requests": 14,
     "raw_bytes": 1654689,
-    "gzip_bytes": 370600,
+    "gzip_bytes": 370599,
     "js_gzip_bytes": 280911,
     "wasm_gzip_bytes": 0,
     "ws_bytes": 32205
@@ -687,15 +687,15 @@
   "search_phone": [
    {
     "run": 0,
-    "search_ms": 584
+    "search_ms": 579
    },
    {
     "run": 1,
-    "search_ms": 559
+    "search_ms": 589
    },
    {
     "run": 2,
-    "search_ms": 577
+    "search_ms": 581
    }
   ]
  }
