@@ -207,33 +207,33 @@
   "load_far": [
    {
     "run": 0,
-    "content_ms": 3020,
-    "usable_ms": 3759,
+    "content_ms": 2911,
+    "usable_ms": 3657,
     "requests": 45,
     "raw_bytes": 796191,
-    "gzip_bytes": 355841,
+    "gzip_bytes": 355842,
     "js_gzip_bytes": 184331,
     "wasm_gzip_bytes": 0,
     "ws_bytes": 0
    },
    {
     "run": 1,
-    "content_ms": 3021,
-    "usable_ms": 3749,
+    "content_ms": 2906,
+    "usable_ms": 3690,
     "requests": 45,
     "raw_bytes": 796191,
-    "gzip_bytes": 355841,
+    "gzip_bytes": 355842,
     "js_gzip_bytes": 184331,
     "wasm_gzip_bytes": 0,
     "ws_bytes": 0
    },
    {
     "run": 2,
-    "content_ms": 2941,
-    "usable_ms": 3695,
+    "content_ms": 2992,
+    "usable_ms": 3750,
     "requests": 45,
     "raw_bytes": 796191,
-    "gzip_bytes": 355841,
+    "gzip_bytes": 355842,
     "js_gzip_bytes": 184331,
     "wasm_gzip_bytes": 0,
     "ws_bytes": 0
@@ -242,15 +242,15 @@
   "search_far": [
    {
     "run": 0,
-    "search_ms": 654
+    "search_ms": 645
    },
    {
     "run": 1,
-    "search_ms": 656
+    "search_ms": 641
    },
    {
     "run": 2,
-    "search_ms": 645
+    "search_ms": 644
    }
   ]
  },
@@ -258,33 +258,33 @@
   "load_far": [
    {
     "run": 0,
-    "content_ms": 2316,
-    "usable_ms": 2794,
+    "content_ms": 1731,
+    "usable_ms": 2151,
     "requests": 16,
     "raw_bytes": 1223405,
-    "gzip_bytes": 258985,
+    "gzip_bytes": 258983,
     "js_gzip_bytes": 253607,
     "wasm_gzip_bytes": 0,
     "ws_bytes": 0
    },
    {
     "run": 1,
-    "content_ms": 2299,
-    "usable_ms": 2752,
-    "requests": 15,
-    "raw_bytes": 1198083,
-    "gzip_bytes": 257950,
+    "content_ms": 1724,
+    "usable_ms": 2134,
+    "requests": 16,
+    "raw_bytes": 1233090,
+    "gzip_bytes": 259239,
     "js_gzip_bytes": 253607,
     "wasm_gzip_bytes": 0,
     "ws_bytes": 0
    },
    {
     "run": 2,
-    "content_ms": 2314,
-    "usable_ms": 2771,
+    "content_ms": 1752,
+    "usable_ms": 2177,
     "requests": 17,
     "raw_bytes": 1258412,
-    "gzip_bytes": 260267,
+    "gzip_bytes": 260271,
     "js_gzip_bytes": 253607,
     "wasm_gzip_bytes": 0,
     "ws_bytes": 0
@@ -293,68 +293,20 @@
   "search_far": [
    {
     "run": 0,
-    "search_ms": 367
+    "search_ms": 340
    },
    {
     "run": 1,
-    "search_ms": 367
+    "search_ms": 340
    },
    {
     "run": 2,
-    "search_ms": 372
+    "search_ms": 346
    }
   ]
  },
  "nicegui": {
-  "load_far": [
-   {
-    "run": 0,
-    "content_ms": 1437,
-    "usable_ms": 1759,
-    "requests": 15,
-    "raw_bytes": 1544003,
-    "gzip_bytes": 447842,
-    "js_gzip_bytes": 360569,
-    "wasm_gzip_bytes": 0,
-    "ws_bytes": 14284
-   },
-   {
-    "run": 1,
-    "content_ms": 1361,
-    "usable_ms": 1670,
-    "requests": 15,
-    "raw_bytes": 1544003,
-    "gzip_bytes": 447843,
-    "js_gzip_bytes": 360569,
-    "wasm_gzip_bytes": 0,
-    "ws_bytes": 27155
-   },
-   {
-    "run": 2,
-    "content_ms": 1372,
-    "usable_ms": 1770,
-    "requests": 15,
-    "raw_bytes": 1544003,
-    "gzip_bytes": 447843,
-    "js_gzip_bytes": 360569,
-    "wasm_gzip_bytes": 0,
-    "ws_bytes": 14284
-   }
-  ],
-  "search_far": [
-   {
-    "run": 0,
-    "search_ms": 45
-   },
-   {
-    "run": 1,
-    "search_ms": 56
-   },
-   {
-    "run": 2,
-    "search_ms": 45
-   }
-  ]
+  "error": "Error: no search worked"
  },
  "reflex": {
   "load_far": [
