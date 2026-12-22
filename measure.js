@@ -19,6 +19,8 @@ const zlib = require("zlib");
 const opts = JSON.parse(process.argv[2]);
 const TOTAL = `${opts.total || 200} ${opts.unit || "people"}`;
 const HITS = `${opts.hits || 120} ${opts.unit || "people"}`;
+// The phone and far networks are made by shaper.py when the runner starts one (opts.shaper); the numbers here
+// are then only used for the CPU, and are Chrome's fallback emulation otherwise.
 const PROFILES = {
   desktop: null,
   phone: { latency: 150, down: 1.6e6, up: 750e3, cpu: 4 },   // "slow 4G" and a 4x slower CPU: a mid-range phone
@@ -39,10 +41,15 @@ async function newPage(browser, profile) {
   await cdp.send("Network.enable");
   await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
   const p = PROFILES[profile || "desktop"];
-  if (p) {
+  if (opts.shaper) {
+    // shaper.py slows the network for every kind of traffic; Chrome only slows the CPU
+    const r = await fetch(`${opts.shaper}/${profile || "desktop"}`);
+    if (!r.ok) throw new Error("the shaper refused profile " + profile);
+  } else if (p) {
+    // Chrome's emulation: note that it does not slow WebSocket messages
     await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: p.latency, downloadThroughput: p.down / 8, uploadThroughput: p.up / 8 });
-    if (p.cpu > 1) await cdp.send("Emulation.setCPUThrottlingRate", { rate: p.cpu });
   }
+  if (p && p.cpu > 1) await cdp.send("Emulation.setCPUThrottlingRate", { rate: p.cpu });
   return { context, page };
 }
 

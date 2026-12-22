@@ -14,8 +14,10 @@ Suites (results/<suite>.json, and a table in results/<suite>.md):
     crowd      test 8: 30 users searching at once on this one machine
 
 "spidder-prerender" is spidder built with `--prerender` (test 3): name it to include it.
-Every app is measured through the same nginx with gzip on (PROXY=0 measures each server directly);
-the server CPU and memory figures are the app's own, without nginx.
+Every app is measured through the same nginx with gzip on (PROXY=0 measures each server directly), and
+through shaper.py, which makes the phone and far networks slow for every kind of traffic, WebSockets
+included (SHAPER=0 uses Chrome's own emulation instead, which doesn't slow WebSocket messages). The
+server CPU and memory figures are the app's own, without nginx or the shaper.
 Reflex's server start includes the production build `reflex run --env prod` does each time it starts.
 BENCH_VENVS holds one virtualenv per framework (venv-streamlit, venv-gradio, ..., venv-spidder for the
 footprint); SPIDDER is the spidder command; PYODIDE is the folder of the `pyodide` npm package.
@@ -137,6 +139,7 @@ def wait_http(url, timeout=600):
 
 
 PROXY = os.environ.get("PROXY", "1") != "0"   # every app behind the same gzip proxy (nginx), as in production
+SHAPER = PROXY and os.environ.get("SHAPER", "1") != "0"   # and behind shaper.py, which slows every kind of traffic
 NGINX_CONF = """worker_processes 1;
 pid {dir}/nginx.pid;
 error_log {dir}/error.log warn;
@@ -165,15 +168,20 @@ http {{
 """
 
 
+SHAPERS = {}   # app url -> its shaper's control address
+
+
 class Server:
     def __init__(self, name, variant):
         self.name, self.variant = name, variant
         self.port = PORTS[name]
-        self.proxy_port = self.port + 1000
+        self.proxy_port, self.shape_port, self.control_port = self.port + 1000, self.port + 2000, self.port + 3000
         self.app_url = f"http://127.0.0.1:{self.port}/"
-        self.url = f"http://127.0.0.1:{self.proxy_port}/" if PROXY else self.app_url
-        self.nginx = None
-        for port in (self.port, self.proxy_port):
+        self.proxy_url = f"http://127.0.0.1:{self.proxy_port}/"
+        self.url = f"http://127.0.0.1:{self.shape_port}/" if SHAPER else self.proxy_url if PROXY else self.app_url
+        self.shaper_control = f"http://127.0.0.1:{self.control_port}" if SHAPER else None
+        self.nginx = self.shaper = None
+        for port in (self.port, self.proxy_port, self.shape_port, self.control_port):
             if any(c.laddr.port == port and c.status == psutil.CONN_LISTEN for c in psutil.net_connections("tcp")):
                 raise RuntimeError(f"port {port} is already in use: stop whatever is on it first")
         work = workdir(name, variant)
@@ -195,13 +203,21 @@ class Server:
             (d / "nginx.conf").write_text(NGINX_CONF.format(dir=d, port=self.proxy_port, upstream=self.port))
             self.nginx = subprocess.Popen(["nginx", "-c", str(d / "nginx.conf"), "-g", "daemon off;"], stdout=self.log,
                                           stderr=subprocess.STDOUT, start_new_session=True)
+            wait_http(self.proxy_url, timeout=30)
+        if SHAPER:
+            self.shaper = subprocess.Popen([sys.executable, str(HERE / "shaper.py"), str(self.shape_port), str(self.proxy_port), str(self.control_port)],
+                                           stdout=self.log, stderr=subprocess.STDOUT, start_new_session=True)
             wait_http(self.url, timeout=30)
+            SHAPERS[self.url] = self.shaper_control
 
     @staticmethod
     def env():
         return {**os.environ, "PATH": f"/root/.bun/bin:{os.environ['PATH']}", "GRADIO_ANALYTICS_ENABLED": "False", "REFLEX_TELEMETRY_ENABLED": "False"}
 
     def stop(self):
+        if self.shaper:
+            self.shaper.terminate()
+            self.shaper.wait(timeout=10)
         if self.nginx:
             self.nginx.terminate()
             self.nginx.wait(timeout=10)
@@ -214,6 +230,7 @@ class Server:
 
 
 def measure(args):
+    args = {**args, "shaper": SHAPERS.get(args.get("url"))}
     out = subprocess.run(["node", str(HERE / "measure.js"), json.dumps(args)], capture_output=True, text=True, timeout=3600)
     rows = [json.loads(l) for l in out.stdout.splitlines() if l.startswith("{")]
     for r in rows:
@@ -224,6 +241,7 @@ def measure(args):
 
 def watch(args, server, marks):
     """Runs measure.js in a mode that prints marks; reads the server at each mark."""
+    args = {**args, "shaper": SHAPERS.get(args.get("url"))}
     m = subprocess.Popen(["node", str(HERE / "measure.js"), json.dumps(args)], stdout=subprocess.PIPE, text=True)
     seen, result = {}, None
     for line in m.stdout:
