@@ -64,7 +64,8 @@ async function search(page, text, expect) {
 
 // The first search that works, in ms since t0. A page that shows pre-rendered HTML before its code has
 // started drops keys typed too early, or empties the box when its code takes over. So: type once, check every
-// 50 ms, and type again only when the box no longer holds the search (or after 1.5 s with no answer).
+// 50 ms, and type again only when the box no longer holds the search (or after 30 s with no answer: typing
+// again sooner would restart a slow but working search, so it would never finish).
 async function firstSearch(page, t0, limit = 240000) {
   const sel = '[placeholder="Search by name or role"]';
   const box = page.locator(sel).first();
@@ -79,7 +80,7 @@ async function firstSearch(page, t0, limit = 240000) {
   while (Date.now() - t0 < limit) {
     const s = await page.evaluate(([sel, hits]) => ({ ok: document.body.innerText.includes(hits), value: (document.querySelector(sel) || {}).value }), [sel, HITS]);
     if (s.ok) return Date.now() - t0;
-    if (s.value !== "eng" || Date.now() - typed > 1500) typed = await type();
+    if (s.value !== "eng" || Date.now() - typed > 30000) typed = await type();
     await page.waitForTimeout(50);
   }
   throw new Error("no search worked");
