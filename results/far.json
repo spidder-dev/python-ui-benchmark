@@ -360,33 +360,33 @@
   "load_far": [
    {
     "run": 0,
-    "content_ms": 365,
-    "usable_ms": 2903,
-    "requests": 12,
-    "raw_bytes": 1563616,
-    "gzip_bytes": 345179,
+    "content_ms": 386,
+    "usable_ms": 1664,
+    "requests": 11,
+    "raw_bytes": 1563468,
+    "gzip_bytes": 345039,
     "js_gzip_bytes": 257426,
     "wasm_gzip_bytes": 0,
     "ws_bytes": 8798
    },
    {
     "run": 1,
-    "content_ms": 347,
-    "usable_ms": 2832,
-    "requests": 12,
-    "raw_bytes": 1563616,
-    "gzip_bytes": 345178,
+    "content_ms": 350,
+    "usable_ms": 1695,
+    "requests": 11,
+    "raw_bytes": 1563468,
+    "gzip_bytes": 345039,
     "js_gzip_bytes": 257426,
     "wasm_gzip_bytes": 0,
     "ws_bytes": 8798
    },
    {
     "run": 2,
-    "content_ms": 351,
-    "usable_ms": 2859,
-    "requests": 12,
-    "raw_bytes": 1563616,
-    "gzip_bytes": 345177,
+    "content_ms": 366,
+    "usable_ms": 1684,
+    "requests": 11,
+    "raw_bytes": 1563468,
+    "gzip_bytes": 345039,
     "js_gzip_bytes": 257426,
     "wasm_gzip_bytes": 0,
     "ws_bytes": 8798
@@ -395,15 +395,15 @@
   "search_far": [
    {
     "run": 0,
-    "search_ms": 324
-   },
-   {
-    "run": 1,
     "search_ms": 328
    },
    {
+    "run": 1,
+    "search_ms": 335
+   },
+   {
     "run": 2,
-    "search_ms": 327
+    "search_ms": 331
    }
   ]
  }

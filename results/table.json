@@ -503,8 +503,8 @@
   "load_desktop": [
    {
     "run": 0,
-    "content_ms": 296,
-    "usable_ms": 460,
+    "content_ms": 308,
+    "usable_ms": 504,
     "requests": 17,
     "raw_bytes": 1731586,
     "gzip_bytes": 581754,
@@ -514,46 +514,46 @@
    },
    {
     "run": 1,
-    "content_ms": 299,
-    "usable_ms": 448,
+    "content_ms": 293,
+    "usable_ms": 459,
     "requests": 17,
     "raw_bytes": 1731586,
-    "gzip_bytes": 581754,
+    "gzip_bytes": 581753,
     "js_gzip_bytes": 361468,
     "wasm_gzip_bytes": 0,
     "ws_bytes": 229154
    },
    {
     "run": 2,
-    "content_ms": 245,
-    "usable_ms": 421,
+    "content_ms": 226,
+    "usable_ms": 361,
     "requests": 17,
     "raw_bytes": 1731586,
-    "gzip_bytes": 581754,
+    "gzip_bytes": 581753,
     "js_gzip_bytes": 361468,
     "wasm_gzip_bytes": 0,
-    "ws_bytes": 229154
+    "ws_bytes": 43072
    }
   ],
   "search_desktop": [
    {
     "run": 0,
-    "search_ms": 39
+    "search_ms": 41
    },
    {
     "run": 1,
-    "search_ms": 23
+    "search_ms": 39
    },
    {
     "run": 2,
-    "search_ms": 38
+    "search_ms": 39
    }
   ],
   "load_phone": [
    {
     "run": 0,
-    "content_ms": 3169,
-    "usable_ms": 4972,
+    "content_ms": 3136,
+    "usable_ms": 4944,
     "requests": 17,
     "raw_bytes": 1731586,
     "gzip_bytes": 581754,
@@ -563,8 +563,8 @@
    },
    {
     "run": 1,
-    "content_ms": 3197,
-    "usable_ms": 4977,
+    "content_ms": 3122,
+    "usable_ms": 4920,
     "requests": 17,
     "raw_bytes": 1731586,
     "gzip_bytes": 581754,
@@ -574,11 +574,11 @@
    },
    {
     "run": 2,
-    "content_ms": 3625,
-    "usable_ms": 5332,
+    "content_ms": 3138,
+    "usable_ms": 4982,
     "requests": 17,
     "raw_bytes": 1731586,
-    "gzip_bytes": 581753,
+    "gzip_bytes": 581755,
     "js_gzip_bytes": 361468,
     "wasm_gzip_bytes": 0,
     "ws_bytes": 229154
@@ -587,7 +587,7 @@
   "search_phone": [
    {
     "run": 0,
-    "search_ms": 825
+    "search_ms": 828
    },
    {
     "run": 1,
@@ -595,7 +595,7 @@
    },
    {
     "run": 2,
-    "search_ms": 808
+    "search_ms": 843
    }
   ]
  },

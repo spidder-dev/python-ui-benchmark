@@ -63,25 +63,35 @@ async function search(page, text, expect) {
 }
 
 // The first search that works, in ms since t0. A page that shows pre-rendered HTML before its code has
-// started drops keys typed too early, or empties the box when its code takes over. So: type once, check every
-// 50 ms, and type again only when the box no longer holds the search (or after 30 s with no answer: typing
-// again sooner would restart a slow but working search, so it would never finish).
+// started doesn't hear keys typed too early (or empties the box when its code takes over). So after typing,
+// watch whether the page reacted: a request or WebSocket message sent, or the count changed. If it did, the
+// app is live: wait, however slow the answer. If nothing happened within 300 ms, type the search again.
 async function firstSearch(page, t0, limit = 240000) {
   const sel = '[placeholder="Search by name or role"]';
   const box = page.locator(sel).first();
+  let activity = 0;
+  const bump = () => activity++;
+  page.on("request", bump);
+  page.on("websocket", (ws) => ws.on("framesent", bump));
   const type = async () => {
     await box.click();
     await page.keyboard.press("ControlOrMeta+A");
     await page.keyboard.type("eng");
     if (opts.enter) await page.keyboard.press("Enter");
-    return Date.now();
+    return { at: Date.now(), seen: activity };
   };
   let typed = await type();
-  while (Date.now() - t0 < limit) {
-    const s = await page.evaluate(([sel, hits]) => ({ ok: document.body.innerText.includes(hits), value: (document.querySelector(sel) || {}).value }), [sel, HITS]);
-    if (s.ok) return Date.now() - t0;
-    if (s.value !== "eng" || Date.now() - typed > 30000) typed = await type();
-    await page.waitForTimeout(50);
+  try {
+    while (Date.now() - t0 < limit) {
+      const s = await page.evaluate(([sel, hits, total]) => ({ ok: document.body.innerText.includes(hits), moved: !document.body.innerText.includes(total),
+                                                               value: (document.querySelector(sel) || {}).value }), [sel, HITS, TOTAL]);
+      if (s.ok) return Date.now() - t0;
+      const live = activity > typed.seen || s.moved;
+      if (s.value !== "eng" || (!live && Date.now() - typed.at > 300)) typed = await type();
+      await page.waitForTimeout(50);
+    }
+  } finally {
+    page.off("request", bump);
   }
   throw new Error("no search worked");
 }
