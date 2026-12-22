@@ -1,0 +1,18 @@
+{
+ "spidder": {
+  "app_lines": 18,
+  "table_app_lines": 19,
+  "install_mb": 17.2,
+  "packages": 2,
+  "first_build_download_mb": 103.9,
+  "server_start_s": 0.21,
+  "build_s": 0.17
+ },
+ "streamlit": {
+  "app_lines": 8,
+  "table_app_lines": 8,
+  "install_mb": 385.5,
+  "packages": 34,
+  "server_start_s": 0.54
+ }
+}

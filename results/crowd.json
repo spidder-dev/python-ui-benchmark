@@ -1,0 +1,22 @@
+{
+ "spidder": {
+  "users": 30,
+  "changes": 600,
+  "wall_ms": 5442,
+  "p50_ms": 245,
+  "p95_ms": 412,
+  "max_ms": 589,
+  "server_cpu_s": 0.0,
+  "server_cpu_pct_of_one_core": 0.0
+ },
+ "spidder-prerender": {
+  "users": 30,
+  "changes": 600,
+  "wall_ms": 5883,
+  "p50_ms": 269,
+  "p95_ms": 482,
+  "max_ms": 738,
+  "server_cpu_s": 0.0,
+  "server_cpu_pct_of_one_core": 0.0
+ }
+}

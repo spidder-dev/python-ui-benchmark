@@ -1,14 +1,28 @@
 """Runs the benchmark: each framework's app is started, measured with measure.js, and stopped.
 
-    BENCH_VENVS=/path/to/venvs SPIDDER=/path/to/spidder python3 run.py [framework ...]
+    BENCH_VENVS=/path/to/venvs SPIDDER=/path/to/spidder python3 run.py --suite main [framework ...]
 
-BENCH_VENVS holds one virtualenv per framework (venv-streamlit, venv-gradio, ...); SPIDDER is the
-spidder command; PYODIDE is the folder of the `pyodide` npm package. Results go to
-results/results.json (raw runs) and results/results.md (medians).
+Suites (results/<suite>.json, and a table in results/<suite>.md):
+
+    main       the 200-person app: download, content, usable, search, server CPU and memory
+    big        test 1: the same app with 5,000 people
+    table      test 2: a 1,000-row table, with each framework's own table component
+    far        test 4: a good connection far from the server (300 ms away)
+    seo        test 5: is the content in the HTML, before any JavaScript runs?
+    a11y       test 6: axe-core's WCAG 2.1 A/AA audit
+    footprint  test 7: install size, packages, lines of code, start and build time
+    crowd      test 8: 30 users searching at once on this one machine
+
+"spidder-prerender" is spidder built with `--prerender` (test 3): name it to include it.
+Reflex's server start includes the production build `reflex run --env prod` does each time it starts.
+BENCH_VENVS holds one virtualenv per framework (venv-streamlit, venv-gradio, ..., venv-spidder for the
+footprint); SPIDDER is the spidder command; PYODIDE is the folder of the `pyodide` npm package.
 """
+import argparse
 import json
 import os
 import pathlib
+import re
 import shutil
 import signal
 import statistics
@@ -20,70 +34,138 @@ import urllib.request
 import psutil
 
 HERE = pathlib.Path(__file__).resolve().parent
-APPS = HERE / "apps"
 VENVS = pathlib.Path(os.environ["BENCH_VENVS"])
+WORK = VENVS / "work"
 SPIDDER = os.environ.get("SPIDDER", "spidder")
 PYODIDE = pathlib.Path(os.environ.get("PYODIDE", VENVS / "pyo/node_modules/pyodide"))
 RUNS = int(os.environ.get("RUNS", "5"))
 SESSIONS = int(os.environ.get("SESSIONS", "20"))
+ALL = ["spidder", "pyodide", "streamlit", "gradio", "dash", "nicegui", "reflex"]
+PORTS = {"spidder": 8501, "spidder-prerender": 8508, "pyodide": 8507, "streamlit": 8500, "gradio": 8502, "dash": 8503, "nicegui": 8504, "reflex": 8505}
+VARIANTS = {   # variant: (apps folder, data file, unit, wait for a table)
+    "base": ("apps", "data.py", "people", False),
+    "big": ("apps", "data_big.py", "people", False),
+    "table": ("apps_table", "data_table.py", "rows", True),
+}
+ENTER = {"streamlit", "gradio"}   # these two search on Enter (see apps/*/app.py); the rest as you type
+
+
+def source(name):
+    return "spidder" if name == "spidder-prerender" else name
+
+
+def expected(variant):
+    folder, data, unit, table = VARIANTS[variant]
+    ns = {}
+    exec((HERE / "apps" / data).read_text(), ns)
+    rows = ns.get("PEOPLE") or ns["ROWS"]
+    hits = sum("eng" in r["name"].lower() or "eng" in r["role"].lower() for r in rows)
+    return {"total": len(rows), "hits": hits, "unit": unit, "table": table}
+
+
+def workdir(name, variant):
+    """A copy of the app with the variant's data as its data.py."""
+    folder, data, _, _ = VARIANTS[variant]
+    src = HERE / folder / source(name)
+    dst = WORK / variant / name
+    shutil.rmtree(dst, ignore_errors=True)
+    shutil.copytree(src, dst, ignore=shutil.ignore_patterns(".web", ".states", "dist", "__pycache__", "reflex.lock", "data.py"))
+    target = dst / "bench" / "data.py" if source(name) == "reflex" else dst / "data.py"
+    shutil.copy(HERE / "apps" / data, target)
+    return dst
+
+
+def build_static(name, work):
+    """Builds a static app; returns (folder to serve, build seconds)."""
+    out = work / "dist"
+    t = time.time()
+    if source(name) == "spidder":
+        cmd = [SPIDDER, "build", "app.py", "--out-dir", str(out)] + (["--prerender"] if name == "spidder-prerender" else [])
+        subprocess.run(cmd, cwd=work, check=True, capture_output=True)
+    else:
+        out.mkdir()
+        for f in ["index.html", "main.py", "data.py"]:
+            shutil.copy(work / f, out / f)
+        for f in ["pyodide.js", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json"]:
+            shutil.copy(PYODIDE / f, out / f)
+    return out, time.time() - t
 
 
 def py(fw):
     return str(VENVS / f"venv-{fw}" / "bin" / "python")
 
 
-def static_dir(name):
-    """The folder a static app is served from, built fresh."""
-    out = VENVS / f"serve-{name}"
-    shutil.rmtree(out, ignore_errors=True)
-    if name == "spidder":
-        subprocess.run([SPIDDER, "build", "app.py", "--out-dir", str(out)], cwd=APPS / "spidder", check=True, capture_output=True)
-    else:
-        out.mkdir()
-        for f in ["index.html", "main.py", "data.py"]:
-            shutil.copy(APPS / "pyodide" / f, out / f)
-        for f in ["pyodide.js", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json"]:
-            shutil.copy(PYODIDE / f, out / f)
-    return out
+def command(name, work, port):
+    fw = source(name)
+    if fw in ("spidder", "pyodide"):
+        out, _ = build_static(name, work)
+        return [sys.executable, "-m", "http.server", str(port), "--bind", "127.0.0.1", "-d", str(out)]
+    if fw == "streamlit":
+        return [py(fw), "-m", "streamlit", "run", "app.py", "--server.port", str(port), "--server.headless", "true", "--browser.gatherUsageStats", "false"]
+    if fw == "reflex":
+        return [str(VENVS / "venv-reflex/bin/reflex"), "run", "--env", "prod", "--single-port", "--frontend-port", str(port), "--backend-port", str(port)]
+    return [py(fw), "app.py"]
 
 
-FRAMEWORKS = {
-    # name: (command, cwd, url)
-    "spidder": (lambda: [sys.executable, "-m", "http.server", "8501", "--bind", "127.0.0.1", "-d", str(static_dir("spidder"))], HERE, "http://127.0.0.1:8501/"),
-    "pyodide": (lambda: [sys.executable, "-m", "http.server", "8507", "--bind", "127.0.0.1", "-d", str(static_dir("pyodide"))], HERE, "http://127.0.0.1:8507/"),
-    "streamlit": (lambda: [py("streamlit"), "-m", "streamlit", "run", "app.py", "--server.port", "8500", "--server.headless", "true",
-                           "--browser.gatherUsageStats", "false"], APPS / "streamlit", "http://127.0.0.1:8500/"),
-    "gradio": (lambda: [py("gradio"), "app.py"], APPS / "gradio", "http://127.0.0.1:8502/"),
-    "dash": (lambda: [py("dash"), "app.py"], APPS / "dash", "http://127.0.0.1:8503/"),
-    "nicegui": (lambda: [py("nicegui"), "app.py"], APPS / "nicegui", "http://127.0.0.1:8504/"),
-    "reflex": (lambda: [str(VENVS / "venv-reflex/bin/reflex"), "run", "--env", "prod", "--single-port", "--frontend-port", "8505", "--backend-port", "8505"],
-               APPS / "reflex", "http://127.0.0.1:8505/"),
-}
+def tree(proc):
+    p = psutil.Process(proc.pid)
+    return [p] + p.children(recursive=True)
 
 
 def tree_rss(proc):
-    """Resident memory of a server and all its child processes, in MB."""
     try:
-        p = psutil.Process(proc.pid)
-        procs = [p] + p.children(recursive=True)
-        return sum(x.memory_info().rss for x in procs if x.is_running()) / 2**20
+        return sum(x.memory_info().rss for x in tree(proc) if x.is_running()) / 2**20
     except psutil.NoSuchProcess:
         return float("nan")
 
 
-def wait_http(url, timeout=300):
+def tree_cpu(proc):
+    return sum(sum(x.cpu_times()[:2]) for x in tree(proc) if x.is_running())
+
+
+def wait_http(url, timeout=600):
     end = time.time() + timeout
     while time.time() < end:
         try:
             urllib.request.urlopen(url, timeout=3)
             return
         except Exception:
-            time.sleep(1)
+            time.sleep(0.2)
     raise TimeoutError(url)
 
 
+class Server:
+    def __init__(self, name, variant):
+        self.name, self.variant = name, variant
+        self.port = PORTS[name]
+        self.url = f"http://127.0.0.1:{self.port}/"
+        if any(c.laddr.port == self.port and c.status == psutil.CONN_LISTEN for c in psutil.net_connections("tcp")):
+            raise RuntimeError(f"port {self.port} is already in use: stop whatever is on it first")
+        work = workdir(name, variant)
+        cmd = command(name, work, self.port)   # builds static apps first
+        self.log = open(VENVS / f"server-{variant}-{name}.log", "w")
+        t = time.time()
+        self.proc = subprocess.Popen(cmd, cwd=work, stdout=self.log, stderr=subprocess.STDOUT, start_new_session=True, env=self.env())
+        wait_http(self.url)
+        self.start_s = time.time() - t
+        if self.proc.poll() is not None:
+            raise RuntimeError(f"{name}'s server exited; see its log")
+
+    @staticmethod
+    def env():
+        return {**os.environ, "PATH": f"/root/.bun/bin:{os.environ['PATH']}", "GRADIO_ANALYTICS_ENABLED": "False", "REFLEX_TELEMETRY_ENABLED": "False"}
+
+    def stop(self):
+        for sig in (signal.SIGTERM, signal.SIGKILL):
+            try:
+                os.killpg(self.proc.pid, sig)
+            except ProcessLookupError:
+                return
+            time.sleep(2)
+
+
 def measure(args):
-    out = subprocess.run(["node", str(HERE / "measure.js"), json.dumps(args)], capture_output=True, text=True, timeout=1800)
+    out = subprocess.run(["node", str(HERE / "measure.js"), json.dumps(args)], capture_output=True, text=True, timeout=3600)
     rows = [json.loads(l) for l in out.stdout.splitlines() if l.startswith("{")]
     for r in rows:
         if "error" in r:
@@ -91,111 +173,159 @@ def measure(args):
     return rows
 
 
-def sessions(url, server):
-    """Memory the server needs for each extra open session."""
-    env = dict(os.environ)
-    m = subprocess.Popen(["node", str(HERE / "measure.js"), json.dumps({"url": url, "mode": "sessions", "n": SESSIONS + 1})],
-                         stdout=subprocess.PIPE, text=True, env=env)
-    base = None
+def watch(args, server, marks):
+    """Runs measure.js in a mode that prints marks; reads the server at each mark."""
+    m = subprocess.Popen(["node", str(HERE / "measure.js"), json.dumps(args)], stdout=subprocess.PIPE, text=True)
+    seen, result = {}, None
     for line in m.stdout:
-        if line.startswith("FIRST"):
-            time.sleep(2.5)
-            base = tree_rss(server)
-        if line.startswith("READY"):
-            time.sleep(3)
-            full = tree_rss(server)
+        key = line.strip()
+        if key in marks:
+            time.sleep(marks[key])
+            seen[key] = (tree_rss(server.proc), tree_cpu(server.proc), time.time())
+        elif line.startswith("{"):
+            result = json.loads(line)
+        if key == list(marks)[-1] and args["mode"] != "crowd":
             break
     m.kill()
-    return {"rss_1_session_mb": round(base, 1), f"rss_{SESSIONS + 1}_sessions_mb": round(full, 1),
-            "mb_per_extra_session": round((full - base) / SESSIONS, 2)}
+    m.wait()
+    if result and "error" in result:
+        raise RuntimeError(result["error"])
+    return seen, result
 
 
-def tree_cpu(proc):
-    p = psutil.Process(proc.pid)
-    return sum(sum(x.cpu_times()[:2]) for x in [p] + p.children(recursive=True) if x.is_running())
-
-
-def server_cpu(url, server, enter):
-    """Server CPU time per search: 100 changes of the search box (50 searches, 50 clears)."""
-    m = subprocess.Popen(["node", str(HERE / "measure.js"), json.dumps({"url": url, "mode": "cpu", "enter": enter})], stdout=subprocess.PIPE, text=True)
-    start = None
-    for line in m.stdout:
-        if line.startswith("START"):
-            time.sleep(1)
-            start = tree_cpu(server)
-        if line.startswith("DONE"):
-            end = tree_cpu(server)
-            break
-    m.kill()
-    return {"server_cpu_ms_per_search": round((end - start) * 1000 / 100, 2)}
-
-
-def run(name):
-    cmd, cwd, url = FRAMEWORKS[name]
-    port = int(url.rsplit(":", 1)[1].strip("/"))
-    if any(c.laddr.port == port and c.status == psutil.CONN_LISTEN for c in psutil.net_connections("tcp")):
-        raise RuntimeError(f"port {port} is already in use: stop whatever is on it first")
-    enter = name in ("streamlit", "gradio")   # these two search on Enter (see apps/*/app.py); the rest as you type
-    log = open(VENVS / f"server-{name}.log", "w")
-    server = subprocess.Popen(cmd(), cwd=cwd, stdout=log, stderr=subprocess.STDOUT, start_new_session=True,
-                              env={**os.environ, "PATH": f"/root/.bun/bin:{os.environ['PATH']}", "GRADIO_ANALYTICS_ENABLED": "False",
-                                   "REFLEX_TELEMETRY_ENABLED": "False"})
+def suite_main(name, base):
+    with_server = Server(name, "base")
+    s = with_server
     try:
-        wait_http(url)
-        if server.poll() is not None:
-            raise RuntimeError(f"{name}'s server exited; see its log")
-        measure({"url": url, "mode": "load", "runs": 1, "phone": False, "enter": enter})   # warm-up (server caches, JIT)
-        result = {
-            "desktop": measure({"url": url, "mode": "load", "runs": RUNS, "phone": False, "enter": enter}),
-            "phone": measure({"url": url, "mode": "load", "runs": RUNS, "phone": True, "enter": enter}),
-            "search": measure({"url": url, "mode": "interact", "runs": RUNS, "enter": enter}),
-            "search_phone": measure({"url": url, "mode": "interact", "runs": RUNS, "phone": True, "enter": enter}),
-            "cpu": server_cpu(url, server, enter),
-            "memory": sessions(url, server),
+        enter = source(name) in ENTER
+        a = {**base, "url": s.url, "enter": enter}
+        measure({**a, "mode": "load", "runs": 1})   # warm-up
+        r = {
+            "desktop": measure({**a, "mode": "load", "runs": RUNS, "profile": "desktop"}),
+            "phone": measure({**a, "mode": "load", "runs": RUNS, "profile": "phone"}),
+            "search": measure({**a, "mode": "interact", "runs": RUNS, "profile": "desktop"}),
+            "search_phone": measure({**a, "mode": "interact", "runs": RUNS, "profile": "phone"}),
         }
-        result["server_idle_rss_mb"] = round(tree_rss(server), 1)
-        return result
+        seen, _ = watch({**a, "mode": "cpu"}, s, {"START": 1, "DONE": 0})
+        r["cpu"] = {"server_cpu_ms_per_search": round((seen["DONE"][1] - seen["START"][1]) * 1000 / 100, 2)}
+        seen, _ = watch({**a, "mode": "sessions", "n": SESSIONS + 1}, s, {"FIRST": 2.5, "READY": 3})
+        r["memory"] = {"mb_per_extra_session": round((seen["READY"][0] - seen["FIRST"][0]) / SESSIONS, 2)}
+        r["server_idle_rss_mb"] = round(tree_rss(s.proc), 1)
+        return r
     finally:
-        os.killpg(server.pid, signal.SIGTERM)
-        time.sleep(2)
-        try:
-            os.killpg(server.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
+        s.stop()
 
 
-def med(rows, key):
-    return statistics.median(r[key] for r in rows)
+def suite_loads(name, variant, profiles, runs):
+    base = expected(variant)
+    s = Server(name, variant)
+    try:
+        a = {**base, "url": s.url, "enter": source(name) in ENTER}
+        measure({**a, "mode": "load", "runs": 1, "profile": "desktop"})   # warm-up
+        r = {}
+        for p in profiles:
+            r[f"load_{p}"] = measure({**a, "mode": "load", "runs": runs, "profile": p})
+            r[f"search_{p}"] = measure({**a, "mode": "interact", "runs": runs, "profile": p})
+        return r
+    finally:
+        s.stop()
 
 
-def table(all_results):
-    lines = ["| Framework | Download (gzip) | of which JavaScript | Requests | Content, desktop | Usable, desktop | Content, phone | Usable, phone | Search update, desktop | Search update, phone | Server CPU per search | Server memory per extra user | Server memory, idle |",
-             "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
-    for name, r in all_results.items():
-        if "error" in r:
-            lines.append(f"| {name} | error: {r['error']} |")
-            continue
-        d, p, s, sp, m = r["desktop"], r["phone"], r["search"], r["search_phone"], r["memory"]
-        kb = lambda b: f"{b / 1024:,.0f} KB" if b < 1024 * 1024 else f"{b / 2**20:,.1f} MB"
-        lines.append(f"| {name} | {kb(med(d, 'gzip_bytes') + med(d, 'ws_bytes'))} | {kb(med(d, 'js_gzip_bytes'))} | {med(d, 'requests'):.0f} | "
-                     f"{med(d, 'content_ms'):,.0f} ms | {med(d, 'usable_ms'):,.0f} ms | {med(p, 'content_ms'):,.0f} ms | {med(p, 'usable_ms'):,.0f} ms | {med(s, 'search_ms'):,.0f} ms | {med(sp, 'search_ms'):,.0f} ms | "
-                     f"{r['cpu']['server_cpu_ms_per_search']:.1f} ms | {m['mb_per_extra_session']:.2f} MB | {r['server_idle_rss_mb']:.0f} MB |")
-    return "\n".join(lines)
+def suite_seo(name):
+    s = Server(name, "base")
+    try:
+        html = urllib.request.urlopen(s.url, timeout=30).read().decode("utf-8", "replace")
+        text = re.sub(r"<script[\s\S]*?</script>|<style[\s\S]*?</style>|<[^>]+>", " ", html)
+        return {"html_bytes": len(html), "first_person_in_html": "Ada Lovelace" in text, "count_in_html": "200 people" in text,
+                "title": (re.search(r"<title>(.*?)</title>", html) or [None, ""])[1]}
+    finally:
+        s.stop()
+
+
+def suite_a11y(name):
+    s = Server(name, "base")
+    try:
+        v = measure({**expected("base"), "url": s.url, "mode": "axe"})[0]["violations"]
+        by = {}
+        for x in v:
+            by[x["impact"]] = by.get(x["impact"], 0) + x["nodes"]
+        return {"rules_failed": len(v), "elements_by_impact": by, "violations": v}
+    finally:
+        s.stop()
+
+
+def suite_crowd(name):
+    s = Server(name, "base")
+    try:
+        a = {**expected("base"), "url": s.url, "enter": source(name) in ENTER, "mode": "crowd", "n": 30, "k": 10}
+        seen, result = watch(a, s, {"START": 0, "DONE": 0})
+        cpu_s = seen["DONE"][1] - seen["START"][1]
+        wall = seen["DONE"][2] - seen["START"][2]
+        return {**result, "server_cpu_s": round(cpu_s, 2), "server_cpu_pct_of_one_core": round(100 * cpu_s / wall, 1)}
+    finally:
+        s.stop()
+
+
+def loc(path):
+    n = 0
+    for f in sorted(path.rglob("*")):
+        if f.is_file() and f.name != "data.py" and f.suffix in (".py", ".html", ".js") and "__pycache__" not in f.parts and ".web" not in f.parts:
+            n += sum(1 for l in f.read_text().splitlines() if l.strip() and not l.strip().startswith("#"))
+    return n
+
+
+def du(path):
+    return sum(f.stat().st_size for f in pathlib.Path(path).rglob("*") if f.is_file() and not f.is_symlink()) / 2**20
+
+
+def suite_footprint(name):
+    fw = source(name)
+    r = {"app_lines": loc(HERE / "apps" / fw), "table_app_lines": loc(HERE / "apps_table" / fw)}
+    if fw == "pyodide":
+        r.update({"install_mb": round(du(PYODIDE), 1), "packages": 1})
+    else:
+        venv = VENVS / f"venv-{fw}"   # the whole environment: spidder's compiler is a binary in bin/
+        listed = subprocess.run(["uv", "pip", "list", "--python", str(venv / "bin/python"), "--format", "json"], capture_output=True, text=True)
+        pkgs = [p["name"] for p in json.loads(listed.stdout) if p["name"].lower() not in ("psutil", "pip")]
+        r.update({"install_mb": round(du(venv), 1), "packages": len(pkgs)})
+    if fw == "spidder":   # the first `spidder build` downloads Tailwind's standalone program and caches it
+        r["first_build_download_mb"] = round(du(pathlib.Path.home() / ".cache" / "spidder"), 1)
+    s = Server(name, "base")
+    try:
+        r["server_start_s"] = round(s.start_s, 2)
+    finally:
+        s.stop()
+    if fw in ("spidder", "pyodide"):
+        _, secs = build_static(name, workdir(name, "base"))
+        r["build_s"] = round(secs, 2)
+    return r
+
+
+SUITES = {
+    "main": lambda n: suite_main(n, expected("base")),
+    "big": lambda n: suite_loads(n, "big", ["desktop", "phone"], 3),
+    "table": lambda n: suite_loads(n, "table", ["desktop", "phone"], 3),
+    "far": lambda n: suite_loads(n, "base", ["far"], 3),
+    "seo": suite_seo,
+    "a11y": suite_a11y,
+    "footprint": suite_footprint,
+    "crowd": suite_crowd,
+}
 
 
 if __name__ == "__main__":
-    names = sys.argv[1:] or list(FRAMEWORKS)
-    path = HERE / "results" / "results.json"
-    path.parent.mkdir(exist_ok=True)
-    results = json.loads(path.read_text()) if path.exists() else {}
-    for name in names:
-        print(f"== {name}", flush=True)
-        try:
-            results[name] = run(name)
-        except Exception as e:
-            results[name] = {"error": str(e)[:200]}
-        print(json.dumps({k: v for k, v in results[name].items() if k in ("memory", "error")}), flush=True)
-        path.write_text(json.dumps(results, indent=1))
-    order = [n for n in FRAMEWORKS if n in results]
-    (HERE / "results" / "results.md").write_text(table({n: results[n] for n in order}) + "\n")
-    print(table({n: results[n] for n in order}))
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--suite", action="append", required=True, choices=list(SUITES))
+    ap.add_argument("names", nargs="*")
+    args = ap.parse_args()
+    for suite in args.suite:
+        path = HERE / "results" / ("results.json" if suite == "main" else f"{suite}.json")
+        results = json.loads(path.read_text()) if path.exists() else {}
+        for name in args.names or ALL:
+            print(f"== {suite} {name}", flush=True)
+            try:
+                results[name] = SUITES[suite](name)
+            except Exception as e:
+                results[name] = {"error": str(e)[:300]}
+            print(json.dumps(results[name])[:300], flush=True)
+            path.write_text(json.dumps(results, indent=1))

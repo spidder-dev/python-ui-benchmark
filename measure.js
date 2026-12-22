@@ -1,34 +1,69 @@
 // Measures one app in headless Chromium. Prints one JSON line per result.
 //
-//   node measure.js '{"url": "...", "mode": "load", "runs": 5, "phone": false}'
-//   node measure.js '{"url": "...", "mode": "interact", "runs": 5}'
-//   node measure.js '{"url": "...", "mode": "sessions", "n": 20}'     (prints READY, then waits to be killed)
+//   node measure.js '{"url": "...", "mode": "load", "runs": 5, "profile": "phone"}'
+//   node measure.js '{"url": "...", "mode": "interact", "runs": 5, "profile": "desktop"}'
+//   node measure.js '{"url": "...", "mode": "sessions", "n": 21}'   (prints FIRST, READY, then waits to be killed)
+//   node measure.js '{"url": "...", "mode": "cpu"}'                 (prints START, DONE, then waits to be killed)
+//   node measure.js '{"url": "...", "mode": "axe"}'                 (accessibility audit with axe-core)
+//   node measure.js '{"url": "...", "mode": "crowd", "n": 30, "k": 10}'
 //
-// "Content" means: the page shows "200 people" and the search box. "Usable" means: a search typed then works.
-// "Search" means: type "eng" (then Enter for Streamlit, which only searches on Enter), and wait for "120 people".
+// Every mode also takes: "total" and "hits" (the count shown with no search and for "eng"; 200 and 120
+// by default), "unit" ("people" or "rows"), "table" (true: wait for a table or grid as well), and
+// "enter" (true: press Enter to search; Streamlit and Gradio search on Enter).
+//
+// "Content" means: the page shows the full count and the search box. "Usable" means: a search typed
+// then works. "Search" means: type "eng" and wait for the right count; the clock starts at the last key.
 const { chromium } = require("playwright");
 const zlib = require("zlib");
 
 const opts = JSON.parse(process.argv[2]);
-const READY = () =>
-  document.body && document.body.innerText.includes("200 people") && !!document.querySelector('[placeholder="Search by name or role"]');
-const PHONE = { latency: 150, downloadThroughput: 1.6e6 / 8, uploadThroughput: 750e3 / 8, cpu: 4 };   // "Slow 4G" + 4x slower CPU
+const TOTAL = `${opts.total || 200} ${opts.unit || "people"}`;
+const HITS = `${opts.hits || 120} ${opts.unit || "people"}`;
+const PROFILES = {
+  desktop: null,
+  phone: { latency: 150, down: 1.6e6, up: 750e3, cpu: 4 },   // "slow 4G" and a 4x slower CPU: a mid-range phone
+  far: { latency: 300, down: 10e6, up: 5e6, cpu: 1 },        // a good connection, far from the server (India to the US)
+};
 
-async function newPage(browser, phone) {
+// Checks that run in the page: they get their values as arguments, since nothing else crosses over.
+const READY = ([total, table]) =>
+  !!document.body && document.body.innerText.includes(total) &&
+  !!document.querySelector('[placeholder="Search by name or role"]') &&
+  (!table || !!document.querySelector("table, [role=grid], canvas"));
+const SHOWS = (text) => !!document.body && document.body.innerText.includes(text);
+
+async function newPage(browser, profile) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();
   const cdp = await context.newCDPSession(page);
   await cdp.send("Network.enable");
   await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
-  if (phone) {
-    await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: PHONE.latency, downloadThroughput: PHONE.downloadThroughput, uploadThroughput: PHONE.uploadThroughput });
-    await cdp.send("Emulation.setCPUThrottlingRate", { rate: PHONE.cpu });
+  const p = PROFILES[profile || "desktop"];
+  if (p) {
+    await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: p.latency, downloadThroughput: p.down / 8, uploadThroughput: p.up / 8 });
+    if (p.cpu > 1) await cdp.send("Emulation.setCPUThrottlingRate", { rate: p.cpu });
   }
   return { context, page };
 }
 
-async function load(browser, phone) {
-  const { context, page } = await newPage(browser, phone);
+async function open(page, t0) {
+  await page.goto(opts.url, { waitUntil: "commit", timeout: 240000 });
+  await page.waitForFunction(READY, [TOTAL, !!opts.table], { timeout: 240000, polling: 50 });
+  return Date.now() - t0;
+}
+
+async function search(page, text, expect) {
+  const box = page.locator('[placeholder="Search by name or role"]').first();
+  await box.click();
+  await page.keyboard.press("ControlOrMeta+A");
+  if (text) await page.keyboard.type(text);
+  else await page.keyboard.press("Backspace");
+  if (opts.enter) await page.keyboard.press("Enter");
+  await page.waitForFunction(SHOWS, expect, { timeout: 60000, polling: "raf" });
+}
+
+async function load(browser) {
+  const { context, page } = await newPage(browser, opts.profile);
   const bodies = [];
   let wsBytes = 0, requests = 0, counting = true;
   page.on("response", async (r) => {
@@ -38,20 +73,18 @@ async function load(browser, phone) {
   });
   page.on("websocket", (ws) => ws.on("framereceived", (f) => { if (counting) wsBytes += typeof f.payload === "string" ? Buffer.byteLength(f.payload) : f.payload.length; }));
   const t0 = Date.now();
-  await page.goto(opts.url, { waitUntil: "commit", timeout: 180000 });
-  await page.waitForFunction(READY, null, { timeout: 180000, polling: 50 });
-  const content = Date.now() - t0;
+  const content = await open(page, t0);
   // Usable: a search typed now gives the right answer. Pages that show pre-rendered HTML before their
   // JavaScript has started can drop early keys, so retry until a search works.
   const box = page.locator('[placeholder="Search by name or role"]').first();
   let usable = null;
-  while (usable === null && Date.now() - t0 < 180000) {
+  while (usable === null && Date.now() - t0 < 240000) {
     await box.click();
     await page.keyboard.press("ControlOrMeta+A");
     await page.keyboard.type("eng");
     if (opts.enter) await page.keyboard.press("Enter");
     try {
-      await page.waitForFunction(() => document.body.innerText.includes("120 people"), null, { timeout: 3000, polling: 50 });
+      await page.waitForFunction(SHOWS, HITS, { timeout: 5000, polling: 50 });
       usable = Date.now() - t0;
     } catch { /* not yet */ }
   }
@@ -64,58 +97,91 @@ async function load(browser, phone) {
   return { content_ms: content, usable_ms: usable, requests, raw_bytes: sum("raw"), gzip_bytes: sum("gz"), js_gzip_bytes: sum("gz", isJs), wasm_gzip_bytes: sum("gz", isWasm), ws_bytes: wsBytes };
 }
 
-async function interact(browser, phone) {
-  const { context, page } = await newPage(browser, phone);
-  await page.goto(opts.url, { waitUntil: "commit", timeout: 120000 });
-  await page.waitForFunction(READY, null, { timeout: 120000, polling: 50 });
+async function interact(browser) {
+  const { context, page } = await newPage(browser, opts.profile);
+  await open(page, Date.now());
   await page.waitForTimeout(500);
+  await search(page, "eng", HITS);   // a first search, so every app has warmed up the same way
+  await search(page, "", TOTAL);
   const box = page.locator('[placeholder="Search by name or role"]').first();
   await box.click();
-  // Streamlit searches when Enter is pressed; the others as you type, so the clock starts at the last key.
   await page.keyboard.type("en");
   const t0 = Date.now();
   await page.keyboard.type("g");
   if (opts.enter) await page.keyboard.press("Enter");
-  await page.waitForFunction(() => document.body.innerText.includes("120 people"), null, { timeout: 30000, polling: "raf" });
+  await page.waitForFunction(SHOWS, HITS, { timeout: 60000, polling: "raf" });
   const ms = Date.now() - t0;
   await context.close();
   return { search_ms: ms };
 }
 
-(async () => {
-  const browser = await chromium.launch();
-  if (opts.mode === "cpu") {
-    // 50 searches and 50 clears on one page; the runner reads the server's CPU time around them
-    const { page } = await newPage(browser, false);
-    await page.goto(opts.url, { waitUntil: "commit", timeout: 120000 });
-    await page.waitForFunction(READY, null, { timeout: 120000, polling: 50 });
-    await page.waitForTimeout(1000);
-    const box = page.locator('[placeholder="Search by name or role"]').first();
-    console.log("START");
-    await page.waitForTimeout(1500);
-    for (let i = 0; i < 50; i++) {
-      await box.click(); await page.keyboard.press("ControlOrMeta+A"); await page.keyboard.type("eng"); if (opts.enter) await page.keyboard.press("Enter");
-      await page.waitForFunction(() => document.body.innerText.includes("120 people"), null, { timeout: 30000, polling: "raf" });
-      await page.keyboard.press("ControlOrMeta+A"); await page.keyboard.press("Backspace"); if (opts.enter) await page.keyboard.press("Enter");
-      await page.waitForFunction(() => document.body.innerText.includes("200 people"), null, { timeout: 30000, polling: "raf" });
-    }
-    console.log("DONE");
-    await new Promise(() => {});
+async function axe(browser) {
+  const { context, page } = await newPage(browser, "desktop");
+  await open(page, Date.now());
+  await page.waitForTimeout(1500);
+  await page.addScriptTag({ path: require.resolve("axe-core/axe.min.js") });
+  const r = await page.evaluate(async () => {
+    const res = await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] } });
+    return res.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length, help: v.help }));
+  });
+  await context.close();
+  return { violations: r };
+}
+
+async function crowd(browser) {
+  // n users at once, each searching and clearing k times; every change's time is recorded
+  const users = [];
+  for (let i = 0; i < opts.n; i++) {
+    const { page } = await newPage(browser, "desktop");
+    await open(page, Date.now());
+    users.push(page);
   }
+  console.log("START");
+  const times = [];
+  const t0 = Date.now();
+  await Promise.all(users.map(async (page) => {
+    for (let j = 0; j < opts.k; j++) {
+      for (const [text, expect] of [["eng", HITS], ["", TOTAL]]) {
+        const a = Date.now();
+        await search(page, text, expect);
+        times.push(Date.now() - a);
+      }
+    }
+  }));
+  const wall = Date.now() - t0;
+  console.log("DONE");
+  times.sort((a, b) => a - b);
+  const q = (p) => times[Math.min(times.length - 1, Math.floor(p * times.length))];
+  return { users: opts.n, changes: times.length, wall_ms: wall, p50_ms: q(0.5), p95_ms: q(0.95), max_ms: times[times.length - 1] };
+}
+
+(async () => {
+  // CHROMIUM_PATH: use a browser already installed (the runs in results/ used Playwright's headless shell, build 1243)
+  const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
   if (opts.mode === "sessions") {
-    const pages = [];
     for (let i = 0; i < opts.n; i++) {
-      const { page } = await newPage(browser, false);
-      await page.goto(opts.url, { waitUntil: "commit", timeout: 120000 });
-      await page.waitForFunction(READY, null, { timeout: 120000, polling: 100 });
-      pages.push(page);
+      const { page } = await newPage(browser, "desktop");
+      await open(page, Date.now());
       if (i === 0) { console.log("FIRST"); await new Promise((r) => setTimeout(r, 4000)); }   // the runner reads the baseline now
     }
     console.log("READY");
     await new Promise(() => {});   // keep every session open until the runner kills us
   }
+  if (opts.mode === "cpu") {
+    // 50 searches and 50 clears on one page; the runner reads the server's CPU time around them
+    const { page } = await newPage(browser, "desktop");
+    await open(page, Date.now());
+    await page.waitForTimeout(1000);
+    console.log("START");
+    await page.waitForTimeout(1500);
+    for (let i = 0; i < 50; i++) { await search(page, "eng", HITS); await search(page, "", TOTAL); }
+    console.log("DONE");
+    await new Promise(() => {});
+  }
+  if (opts.mode === "axe") { console.log(JSON.stringify(await axe(browser))); await browser.close(); return; }
+  if (opts.mode === "crowd") { console.log(JSON.stringify(await crowd(browser))); await browser.close(); return; }
   for (let i = 0; i < (opts.runs || 1); i++) {
-    const r = opts.mode === "load" ? await load(browser, opts.phone) : await interact(browser, opts.phone);
+    const r = opts.mode === "load" ? await load(browser) : await interact(browser);
     console.log(JSON.stringify({ run: i, ...r }));
   }
   await browser.close();

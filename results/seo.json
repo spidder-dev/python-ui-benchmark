@@ -1,0 +1,20 @@
+{
+ "spidder": {
+  "html_bytes": 417,
+  "first_person_in_html": false,
+  "count_in_html": false,
+  "title": "App"
+ },
+ "streamlit": {
+  "html_bytes": 2943,
+  "first_person_in_html": false,
+  "count_in_html": false,
+  "title": "Streamlit"
+ },
+ "spidder-prerender": {
+  "html_bytes": 18087,
+  "first_person_in_html": true,
+  "count_in_html": true,
+  "title": "App"
+ }
+}
