@@ -50,7 +50,7 @@ median of 5 runs; tests 1, 2 and 4: median of 3.
 | **Content** | Time until the page shows the full count ("200 people") and the search box (and, for the table, a table or grid) |
 | **Usable** | Time until a search typed right after loading returns the right answer ("120 people" for "eng") |
 | **Search update** | Time from the last key of "eng" to the right results on screen, after one warm-up search |
-| **Phone** | A mid-range phone, emulated: CPU 4× slower, "slow 4G" network (1.6 Mbps down, 750 kbps up, 150 ms latency) |
+| **Phone** | A mid-range phone: CPU 4× slower (Chrome's CPU throttling), "slow 4G" network (1.6 Mbps down, 750 kbps up, 150 ms round trip) made by `shaper.py` |
 | **Server CPU per search** | CPU time the app's server (with its child processes) spends per change of the search box, over 100 changes |
 | **Server memory per extra user** | Growth of the server's resident memory from 1 open session to 21, divided by 20 |
 | **Server memory, idle** | The server's resident memory after the tests |
@@ -60,6 +60,17 @@ a reverse proxy or a CDN). Frameworks differ in whether they compress their own 
 (brotli), NiceGUI and Reflex do; Streamlit (2.2 MB of JavaScript and CSS), Dash (1.1 MB) and a plain
 static file server don't. Without the proxy, that default, not the framework, decided much of the
 timing on the phone and far networks; [`results/direct/`](results/direct/) keeps those first runs.
+
+**The slow networks slow every kind of traffic, WebSockets included.** Chrome's own network emulation
+(DevTools, `Network.emulateNetworkConditions`) delays page requests but not WebSocket messages: on the
+"far" profile a WebSocket round trip took 3–5 ms where a request took 305 ms, so the apps that talk over
+a WebSocket (Streamlit, NiceGUI, Reflex, Gradio where it uses one) looked faster than they are.
+[`shaper.py`](shaper.py) sits between the browser and nginx and slows everything at the TCP level: every
+byte waits half the round trip each way, each direction has a fixed bandwidth, and each new connection
+waits one round trip, as a TCP handshake does. Through it, a WebSocket round trip on the far profile takes
+303 ms and on the phone 153 ms. Chrome now slows only the CPU. Because connections pay their handshake,
+every app loads more slowly than under Chrome's emulation;
+[`results/chrome-emulation/`](results/chrome-emulation/) keeps those runs.
 
 spidder and Pyodide are built to static files and served by `python -m http.server` behind the same
 nginx, so their "server" figures are what any static host would need: no work per user. Server CPU
@@ -87,8 +98,9 @@ All published runs use the current test.)
   The clock starts at the last key either way.
 - **NiceGUI can lose the last keystroke on a slow connection.** Typing "eng" fast on the far network
   (300 ms away), it sometimes stopped on the result for "en" ("137 people") and stayed there: in 3 of
-  10 tries outside the benchmark (1 of 5 through the proxy, 2 of 5 without it); on the phone network
-  (150 ms) it never did. In the published far-network runs all 3 worked.
+  10 tries outside the benchmark, made with Chrome's network emulation (1 of 5 through the proxy, 2 of 5
+  without it); on the phone network (150 ms) it never did. In the published runs, through the shaper,
+  every run worked.
 - **Tables page or scroll the way each component does by default**, with a page size of 25 where
   the component asks for one (spidder-ui, Dash, NiceGUI); Reflex's grid.js table paginates by default;
   Streamlit's and Gradio's tables scroll.
@@ -99,7 +111,7 @@ All published runs use the current test.)
 - **Download sizes are computed from what was received, gzip-compressed**, so servers that don't
   compress (like `http.server`) aren't penalised and those that do aren't favoured.
 - **Everything ran on one machine** (4 CPUs, 16 GB, Linux), server and browsers together, so network
-  delays come only from the emulated profiles, and in the 30-user test the browsers compete with the
+  delays come only from the shaper's profiles, and in the 30-user test the browsers compete with the
   server for the same CPUs. Absolute numbers will differ on your machine; the comparisons are what matter.
 
 ## Run it yourself
@@ -132,40 +144,43 @@ python3 report.py
 
 Name frameworks after the suites to measure only those (`run.py --suite big dash nicegui`), and add
 `spidder-prerender` for test 3. `RUNS` and `SESSIONS` change the number of runs and of open users;
-`CHROMIUM_PATH` runs an already-installed Chromium.
+`CHROMIUM_PATH` runs an already-installed Chromium. `SHAPER=0` uses Chrome's network emulation instead
+of `shaper.py` (WebSocket messages are then not slowed), and `PROXY=0` measures each server directly.
 
 ## Results
 
-Run on 22 Dec 2026, every app behind the same gzip proxy. The headline numbers;
-[`results/report.md`](results/report.md) has every column.
+Run on 22 Dec 2026 with spidder 0.19.1, every app behind the same gzip proxy and the same network
+shaper. The headline numbers; [`results/report.md`](results/report.md) has every column. The next
+spidder release gives built apps a real page title (spidder#237), so the benchmark will be run again on
+it; the SEO test's "Page title" column will change.
 
 ### Main test: 200 people
 
 | | Download | Usable, desktop | Content, phone | Usable, phone | Search update, phone | Server CPU per search | Server needed |
 |---|---|---|---|---|---|---|---|
-| **spidder** | **8.5 KB** | 153 ms | 483 ms | **691 ms** | **30 ms** | **0** | **none: static files** |
-| spidder `--prerender` | 9.8 KB | **99 ms** | **270 ms** | **688 ms** | **18 ms** | 0 | none: static files |
-| Reflex | 346 KB | 550 ms | 354 ms | 3.2 s | 412 ms | 2.0 ms | Python, 147 MB idle |
-| Dash | 254 KB | 336 ms | 2.6 s | 3.2 s | 338 ms | 7.3 ms | Python, 55 MB idle |
-| Gradio | 348 KB | 415 ms | 2.7 s | 3.6 s | 474 ms | 17.3 ms | Python, 154 MB idle |
-| NiceGUI | 473 KB | 406 ms | 3.1 s | 3.6 s | 215 ms | 7.1 ms | Python, 104 MB idle |
-| Streamlit | 1.0 MB | 663 ms | 5.9 s | 6.4 s | 350 ms | 34.3 ms | Python, 70 MB idle |
-| Pyodide (floor) | 6.1 MB | 3.2 s | 43.6 s | 43.9 s | 47 ms | 0 | none: static files |
+| **spidder** | **8.5 KB** | **107 ms** | 780 ms | **984 ms** | **36 ms** | **0** | **none: static files** |
+| spidder `--prerender` | 9.8 KB | 121 ms | **483 ms** | 1.0 s | 45 ms | 0 | none: static files |
+| Reflex | 346 KB | 600 ms | 562 ms | 3.4 s | 544 ms | 2.1 ms | Python, 149 MB idle |
+| Dash | 254 KB | 401 ms | 3.2 s | 3.8 s | 353 ms | 8.3 ms | Python, 56 MB idle |
+| NiceGUI | 473 KB | 423 ms | 3.3 s | 4.1 s | 308 ms | 7.3 ms | Python, 104 MB idle |
+| Gradio | 348 KB | 414 ms | 3.4 s | 4.3 s | 563 ms | 18.8 ms | Python, 154 MB idle |
+| Streamlit | 1.0 MB | 713 ms | 8.1 s | 8.8 s | 311 ms | 45.3 ms | Python, 70 MB idle |
+| Pyodide (floor) | 6.1 MB | 3.5 s | 44.5 s | 44.8 s | 56 ms | 0 | none: static files |
 
 ### Tests 1, 2, 4 and 8: bigger data, a table, a far network, 30 users
 
-| | 5,000 people: usable, phone | 5,000 people: search, phone | 1,000-row table: download | Table: usable, phone | Far network: usable | 30 users: median per search |
-|---|---|---|---|---|---|---|
-| **spidder** | **1.6 s** | **116 ms** | **25 KB** | **745 ms** | **725 ms** | **245 ms** (no server CPU) |
-| Reflex | 6.7 s | 2.2 s | 393 KB | 3.9 s | 1.6 s | 501 ms |
-| Dash | 9.0 s | 3.7 s | 411 KB | 4.0 s | 2.2 s | 858 ms |
-| NiceGUI | 10.1 s | 8.4 s | 792 KB | 4.9 s | 1.7 s | 496 ms |
-| Gradio | 11.2 s | 3.1 s | 406 KB | 4.9 s | 3.7 s | 1.1 s |
-| Streamlit | 11.8 s | 2.5 s | 1.5 MB | 9.8 s | 3.4 s | 1.8 s (63% of a core) |
-| Pyodide (floor) | 48.4 s | 529 ms | 6.1 MB | 44.0 s | 8.4 s | 457 ms |
+| | 5,000 people: usable, phone | 5,000 people: search, phone | 1,000-row table: download | Table: usable, phone | Far network: usable | Far network: search | 30 users: median per search |
+|---|---|---|---|---|---|---|---|
+| **spidder** | **2.1 s** | **125 ms** | **25 KB** | **1.2 s** | **1.4 s** | **8 ms** | **245 ms** (no server CPU) |
+| Reflex | 6.6 s | 1.8 s | 393 KB | 4.1 s | 3.0 s | 625 ms | 501 ms |
+| Dash | 12.5 s | 3.4 s | 411 KB | 4.2 s | 2.8 s | 351 ms | 858 ms |
+| NiceGUI | 9.9 s | 5.6 s | 792 KB | 4.6 s | 3.3 s | 331 ms | 496 ms |
+| Gradio | 13.2 s | 3.7 s | 403 KB | 6.0 s | 4.7 s | 644 ms | 1.1 s |
+| Streamlit | 14.3 s | 3.2 s | 1.4 MB | 11.9 s | 5.1 s | 393 ms | 1.8 s (63% of a core) |
+| Pyodide (floor) | 48.9 s | 697 ms | 6.1 MB | 47.1 s | 9.3 s | 12 ms | 457 ms |
 
-The 30-user test (8) and tests 5–7 below were run before the proxy was added; they don't depend on
-how files are compressed.
+The 30-user test (8) and tests 5–7 below were run before the proxy and the shaper were added: the
+30 users were on the desktop profile, with no network delay, and tests 5–7 don't depend on the network.
 
 ### Tests 5, 6 and 7: SEO, accessibility, footprint
 
@@ -182,15 +197,17 @@ how files are compressed.
 ### What it shows
 
 - **spidder is usable first on every load test**, on a desktop, a phone and a far network, and the
-  gap grows with the data: with 5,000 people it is usable on the phone in 1.6 s against 6.7–11.8 s
+  gap grows with the data: with 5,000 people it is usable on the phone in 2.1 s against 6.6–14.3 s
   for the server frameworks.
-- **Search stays in the page.** spidder updates a search in 18–116 ms on the phone; every server
-  framework pays a round trip per keystroke (0.2–8.4 s here), and the server's CPU with it.
+- **Search stays in the page.** spidder updates a search in 8–125 ms on the phone and far networks;
+  every server framework pays at least one round trip per search (0.25–5.6 s here), and the server's
+  CPU with it. 300 ms from the server, no server framework answered a search in under 331 ms.
 - **It needs no server.** Under 30 users the others used 9–63% of a CPU core just for searches;
   spidder and Pyodide used none.
-- **Downloads are 13–126× smaller** than the server frameworks' (8.5–25 KB against 250 KB–1.5 MB).
-- **Pre-rendering costs nothing measurable here**: spidder `--prerender` shows content first on the
-  phone (270 ms, against Reflex's 354 ms) and is usable as soon as plain spidder (688 against 691 ms).
+- **Downloads are 13–125× smaller** than the server frameworks' (8.5–25 KB against 250 KB–1.4 MB).
+- **Pre-rendering costs little**: spidder `--prerender` shows content first on the phone (483 ms,
+  against Reflex's 562 ms) and is usable about 50 ms after plain spidder (1.03 s against 984 ms;
+  the runs overlap).
 
 ### Where spidder doesn't win
 
@@ -199,9 +216,9 @@ how files are compressed.
 - **SEO by default:** only Reflex puts the content in the HTML without asking; spidder needs
   `--prerender`.
 - **First paint without pre-rendering:** Reflex's pre-rendered text appears before plain spidder's on
-  the phone (354 against 483 ms; 604 against 998 ms with 5,000 people), though Reflex can't be used
-  for several seconds. With `--prerender`, spidder is first on the main test and level on the far
-  network (343 against 348 ms); the 5,000-person test wasn't run with `--prerender`.
+  the phone (562 against 780 ms; 807 ms against 1.4 s with 5,000 people), though Reflex can't be used
+  for several seconds. With `--prerender`, spidder is first on the main test (483 ms) and level on the
+  far network (658 against 654 ms); the 5,000-person test wasn't run with `--prerender`.
 - **A pre-rendered page drops early keys.** Until spidder's code has loaded, a pre-rendered search
   box takes what you type and then loses it when the app takes over. The test types again; a person
   would have to.
