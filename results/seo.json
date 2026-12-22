@@ -16,5 +16,35 @@
   "first_person_in_html": true,
   "count_in_html": true,
   "title": "App"
+ },
+ "pyodide": {
+  "html_bytes": 786,
+  "first_person_in_html": false,
+  "count_in_html": false,
+  "title": "Team directory"
+ },
+ "gradio": {
+  "html_bytes": 18211,
+  "first_person_in_html": false,
+  "count_in_html": false,
+  "title": ""
+ },
+ "dash": {
+  "html_bytes": 4421,
+  "first_person_in_html": false,
+  "count_in_html": false,
+  "title": "Team directory"
+ },
+ "nicegui": {
+  "html_bytes": 22270,
+  "first_person_in_html": false,
+  "count_in_html": false,
+  "title": "NiceGUI"
+ },
+ "reflex": {
+  "html_bytes": 24286,
+  "first_person_in_html": true,
+  "count_in_html": true,
+  "title": "Team directory"
  }
 }

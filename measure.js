@@ -62,6 +62,29 @@ async function search(page, text, expect) {
   await page.waitForFunction(SHOWS, expect, { timeout: 60000, polling: "raf" });
 }
 
+// The first search that works, in ms since t0. A page that shows pre-rendered HTML before its code has
+// started drops keys typed too early, or empties the box when its code takes over. So: type once, check every
+// 50 ms, and type again only when the box no longer holds the search (or after 1.5 s with no answer).
+async function firstSearch(page, t0, limit = 240000) {
+  const sel = '[placeholder="Search by name or role"]';
+  const box = page.locator(sel).first();
+  const type = async () => {
+    await box.click();
+    await page.keyboard.press("ControlOrMeta+A");
+    await page.keyboard.type("eng");
+    if (opts.enter) await page.keyboard.press("Enter");
+    return Date.now();
+  };
+  let typed = await type();
+  while (Date.now() - t0 < limit) {
+    const s = await page.evaluate(([sel, hits]) => ({ ok: document.body.innerText.includes(hits), value: (document.querySelector(sel) || {}).value }), [sel, HITS]);
+    if (s.ok) return Date.now() - t0;
+    if (s.value !== "eng" || Date.now() - typed > 1500) typed = await type();
+    await page.waitForTimeout(50);
+  }
+  throw new Error("no search worked");
+}
+
 async function load(browser) {
   const { context, page } = await newPage(browser, opts.profile);
   const bodies = [];
@@ -74,20 +97,7 @@ async function load(browser) {
   page.on("websocket", (ws) => ws.on("framereceived", (f) => { if (counting) wsBytes += typeof f.payload === "string" ? Buffer.byteLength(f.payload) : f.payload.length; }));
   const t0 = Date.now();
   const content = await open(page, t0);
-  // Usable: a search typed now gives the right answer. Pages that show pre-rendered HTML before their
-  // JavaScript has started can drop early keys, so retry until a search works.
-  const box = page.locator('[placeholder="Search by name or role"]').first();
-  let usable = null;
-  while (usable === null && Date.now() - t0 < 240000) {
-    await box.click();
-    await page.keyboard.press("ControlOrMeta+A");
-    await page.keyboard.type("eng");
-    if (opts.enter) await page.keyboard.press("Enter");
-    try {
-      await page.waitForFunction(SHOWS, HITS, { timeout: 5000, polling: 50 });
-      usable = Date.now() - t0;
-    } catch { /* not yet */ }
-  }
+  const usable = await firstSearch(page, t0);   // usable: a search typed now gives the right answer
   counting = false;   // bytes are counted up to the first working search
   await page.waitForTimeout(1500);
   const sum = (k, f = () => true) => bodies.filter(f).reduce((a, b) => a + b[k], 0);
@@ -99,9 +109,7 @@ async function load(browser) {
 
 async function interact(browser) {
   const { context, page } = await newPage(browser, opts.profile);
-  await open(page, Date.now());
-  await page.waitForTimeout(500);
-  await search(page, "eng", HITS);   // a first search, so every app has warmed up the same way
+  await firstSearch(page, Date.now());   // a first search, so every app is running and warmed up the same way
   await search(page, "", TOTAL);
   const box = page.locator('[placeholder="Search by name or role"]').first();
   await box.click();
@@ -134,6 +142,8 @@ async function crowd(browser) {
   for (let i = 0; i < opts.n; i++) {
     const { page } = await newPage(browser, "desktop");
     await open(page, Date.now());
+    await firstSearch(page, Date.now());
+    await search(page, "", TOTAL);
     users.push(page);
   }
   console.log("START");
@@ -171,7 +181,8 @@ async function crowd(browser) {
     // 50 searches and 50 clears on one page; the runner reads the server's CPU time around them
     const { page } = await newPage(browser, "desktop");
     await open(page, Date.now());
-    await page.waitForTimeout(1000);
+    await firstSearch(page, Date.now());
+    await search(page, "", TOTAL);
     console.log("START");
     await page.waitForTimeout(1500);
     for (let i = 0; i < 50; i++) { await search(page, "eng", HITS); await search(page, "", TOTAL); }

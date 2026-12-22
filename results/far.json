@@ -1,0 +1,362 @@
+{
+ "spidder-prerender": {
+  "load_far": [
+   {
+    "run": 0,
+    "content_ms": 351,
+    "usable_ms": 5772,
+    "requests": 3,
+    "raw_bytes": 50981,
+    "gzip_bytes": 10047,
+    "js_gzip_bytes": 6330,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   },
+   {
+    "run": 1,
+    "content_ms": 350,
+    "usable_ms": 5713,
+    "requests": 3,
+    "raw_bytes": 50981,
+    "gzip_bytes": 10047,
+    "js_gzip_bytes": 6330,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   },
+   {
+    "run": 2,
+    "content_ms": 344,
+    "usable_ms": 5718,
+    "requests": 3,
+    "raw_bytes": 50981,
+    "gzip_bytes": 10047,
+    "js_gzip_bytes": 6330,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   }
+  ],
+  "search_far": [
+   {
+    "run": 0,
+    "search_ms": 8
+   },
+   {
+    "run": 1,
+    "search_ms": 8
+   },
+   {
+    "run": 2,
+    "search_ms": 5
+   }
+  ]
+ },
+ "spidder": {
+  "load_far": [
+   {
+    "run": 0,
+    "content_ms": 690,
+    "usable_ms": 756,
+    "requests": 3,
+    "raw_bytes": 33111,
+    "gzip_bytes": 8675,
+    "js_gzip_bytes": 6330,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   },
+   {
+    "run": 1,
+    "content_ms": 690,
+    "usable_ms": 757,
+    "requests": 3,
+    "raw_bytes": 33111,
+    "gzip_bytes": 8675,
+    "js_gzip_bytes": 6330,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   },
+   {
+    "run": 2,
+    "content_ms": 683,
+    "usable_ms": 765,
+    "requests": 3,
+    "raw_bytes": 33111,
+    "gzip_bytes": 8675,
+    "js_gzip_bytes": 6330,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   }
+  ],
+  "search_far": [
+   {
+    "run": 0,
+    "search_ms": 4
+   },
+   {
+    "run": 1,
+    "search_ms": 5
+   },
+   {
+    "run": 2,
+    "search_ms": 4
+   }
+  ]
+ },
+ "pyodide": {
+  "load_far": [
+   {
+    "run": 0,
+    "content_ms": 14510,
+    "usable_ms": 14594,
+    "requests": 8,
+    "raw_bytes": 13544795,
+    "gzip_bytes": 6400984,
+    "js_gzip_bytes": 268687,
+    "wasm_gzip_bytes": 6104479,
+    "ws_bytes": 0
+   },
+   {
+    "run": 1,
+    "content_ms": 14602,
+    "usable_ms": 14678,
+    "requests": 8,
+    "raw_bytes": 13544795,
+    "gzip_bytes": 6400984,
+    "js_gzip_bytes": 268687,
+    "wasm_gzip_bytes": 6104479,
+    "ws_bytes": 0
+   },
+   {
+    "run": 2,
+    "content_ms": 13863,
+    "usable_ms": 13922,
+    "requests": 8,
+    "raw_bytes": 13544795,
+    "gzip_bytes": 6400984,
+    "js_gzip_bytes": 268687,
+    "wasm_gzip_bytes": 6104479,
+    "ws_bytes": 0
+   }
+  ],
+  "search_far": [
+   {
+    "run": 0,
+    "search_ms": 9
+   },
+   {
+    "run": 1,
+    "search_ms": 7
+   },
+   {
+    "run": 2,
+    "search_ms": 9
+   }
+  ]
+ },
+ "streamlit": {
+  "load_far": [
+   {
+    "run": 0,
+    "content_ms": 4752,
+    "usable_ms": 4949,
+    "requests": 28,
+    "raw_bytes": 2867651,
+    "gzip_bytes": 1083655,
+    "js_gzip_bytes": 530160,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 14646
+   },
+   {
+    "run": 1,
+    "content_ms": 4701,
+    "usable_ms": 4871,
+    "requests": 28,
+    "raw_bytes": 2867651,
+    "gzip_bytes": 1083655,
+    "js_gzip_bytes": 530160,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 14646
+   },
+   {
+    "run": 2,
+    "content_ms": 4776,
+    "usable_ms": 4977,
+    "requests": 28,
+    "raw_bytes": 2867651,
+    "gzip_bytes": 1083655,
+    "js_gzip_bytes": 530160,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 14646
+   }
+  ],
+  "search_far": [
+   {
+    "run": 0,
+    "search_ms": 71
+   },
+   {
+    "run": 1,
+    "search_ms": 69
+   },
+   {
+    "run": 2,
+    "search_ms": 106
+   }
+  ]
+ },
+ "gradio": {
+  "load_far": [
+   {
+    "run": 0,
+    "content_ms": 3020,
+    "usable_ms": 3759,
+    "requests": 45,
+    "raw_bytes": 796191,
+    "gzip_bytes": 355841,
+    "js_gzip_bytes": 184331,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   },
+   {
+    "run": 1,
+    "content_ms": 3021,
+    "usable_ms": 3749,
+    "requests": 45,
+    "raw_bytes": 796191,
+    "gzip_bytes": 355841,
+    "js_gzip_bytes": 184331,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   },
+   {
+    "run": 2,
+    "content_ms": 2941,
+    "usable_ms": 3695,
+    "requests": 45,
+    "raw_bytes": 796191,
+    "gzip_bytes": 355841,
+    "js_gzip_bytes": 184331,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   }
+  ],
+  "search_far": [
+   {
+    "run": 0,
+    "search_ms": 654
+   },
+   {
+    "run": 1,
+    "search_ms": 656
+   },
+   {
+    "run": 2,
+    "search_ms": 645
+   }
+  ]
+ },
+ "dash": {
+  "load_far": [
+   {
+    "run": 0,
+    "content_ms": 2316,
+    "usable_ms": 2794,
+    "requests": 16,
+    "raw_bytes": 1223405,
+    "gzip_bytes": 258985,
+    "js_gzip_bytes": 253607,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   },
+   {
+    "run": 1,
+    "content_ms": 2299,
+    "usable_ms": 2752,
+    "requests": 15,
+    "raw_bytes": 1198083,
+    "gzip_bytes": 257950,
+    "js_gzip_bytes": 253607,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   },
+   {
+    "run": 2,
+    "content_ms": 2314,
+    "usable_ms": 2771,
+    "requests": 17,
+    "raw_bytes": 1258412,
+    "gzip_bytes": 260267,
+    "js_gzip_bytes": 253607,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   }
+  ],
+  "search_far": [
+   {
+    "run": 0,
+    "search_ms": 367
+   },
+   {
+    "run": 1,
+    "search_ms": 367
+   },
+   {
+    "run": 2,
+    "search_ms": 372
+   }
+  ]
+ },
+ "nicegui": {
+  "load_far": [
+   {
+    "run": 0,
+    "content_ms": 1437,
+    "usable_ms": 1759,
+    "requests": 15,
+    "raw_bytes": 1544003,
+    "gzip_bytes": 447842,
+    "js_gzip_bytes": 360569,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 14284
+   },
+   {
+    "run": 1,
+    "content_ms": 1361,
+    "usable_ms": 1670,
+    "requests": 15,
+    "raw_bytes": 1544003,
+    "gzip_bytes": 447843,
+    "js_gzip_bytes": 360569,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 27155
+   },
+   {
+    "run": 2,
+    "content_ms": 1372,
+    "usable_ms": 1770,
+    "requests": 15,
+    "raw_bytes": 1544003,
+    "gzip_bytes": 447843,
+    "js_gzip_bytes": 360569,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 14284
+   }
+  ],
+  "search_far": [
+   {
+    "run": 0,
+    "search_ms": 45
+   },
+   {
+    "run": 1,
+    "search_ms": 56
+   },
+   {
+    "run": 2,
+    "search_ms": 45
+   }
+  ]
+ },
+ "reflex": {
+  "error": "TimeoutError: page.waitForFunction: Timeout 60000ms exceeded."
+ }
+}
