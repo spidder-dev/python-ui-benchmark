@@ -13,6 +13,9 @@
 // "shadow" (true: the app draws inside shadow roots, as Panel does: look inside them too), and "box",
 // "totalText" and "hitsText" when an app's own component words the search box or the count differently.
 //
+// "pause" is how long the app itself waits after the last key before it searches (Reflex, Shiny), in ms; "keeps" (true) that it
+// remembers keys typed before it has connected (NiceGUI).
+//
 // "Content" means: the page shows the full count and the search box. "Usable" means: a search typed
 // then works. "Search" means: type "eng" and wait for the right count; the clock starts at the last key.
 const { chromium } = require("playwright");
@@ -21,6 +24,8 @@ const zlib = require("zlib");
 const opts = JSON.parse(process.argv[2]);
 const TOTAL = opts.totalText || `${opts.total || 200} ${opts.unit || "people"}`;
 const HITS = opts.hitsText || `${opts.hits || 120} ${opts.unit || "people"}`;
+const TYPED = "eng";
+const QUIET = 300 + (opts.pause || 0);   // ms without any sign of the search before it is typed again
 const BOX = opts.box || '[placeholder="Search by name or role"]';
 // The phone and far networks are made by shaper.py when the runner starts one (opts.shaper); the numbers here
 // are then only used for the CPU, and are Chrome's fallback emulation otherwise.
@@ -57,6 +62,11 @@ async function newPage(browser, profile) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   await context.addInitScript(HELPERS, !!opts.shadow);
   const page = await context.newPage();
+  // How firstSearch knows that the app heard the typing: a request or WebSocket message that carries the typed word
+  page.sent = 0;
+  const count = (data) => { if (data && data.includes(TYPED)) page.sent++; };
+  page.on("request", (r) => { count(r.url()); count(r.postDataBuffer()); });
+  page.on("websocket", (ws) => ws.on("framesent", (f) => count(f.payload)));
   const cdp = await context.newCDPSession(page);
   await cdp.send("Network.enable");
   await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
@@ -89,42 +99,38 @@ async function search(page, text, expect) {
   await page.waitForFunction(SHOWS, expect, { timeout: 60000, polling: "raf" });
 }
 
-// The first search that works, in ms since t0. A page that shows pre-rendered HTML before its code has
-// started doesn't hear keys typed too early (or empties the box when its code takes over). So after typing,
-// watch whether the page reacted: a request or WebSocket message sent, or the count changed. If it did, the
-// app is live: wait, however slow the answer. If nothing happened within 300 ms, type the search again.
+// The first search that works, in ms since t0. A page that shows its HTML before its code has started doesn't
+// hear keys typed too early (or empties the box when its code takes over). So after typing, watch whether the app
+// heard it: a request or WebSocket message with the typed word was sent, or the count changed. If it did, wait,
+// however slow the answer: typing again would cancel or restart the search. If nothing happened within QUIET
+// (300 ms, plus the app's own pause after the last key, "pause"), type the search again. An app that remembers
+// early keys and sends them once it has connected ("keeps") is typed in once, as a person would.
 async function firstSearch(page, t0, limit = 240000) {
-  const sel = BOX;
-  const box = page.locator(sel).first();
-  let activity = 0;
-  const bump = () => activity++;
-  page.on("request", bump);
-  page.on("websocket", (ws) => ws.on("framesent", bump));
+  const box = page.locator(BOX).first();
+  let tries = 0;
   const type = async () => {
+    const seen = page.sent;   // read before typing: the search may be on its way before the last key returns
+    tries++;
     await box.click();
     await page.keyboard.press("ControlOrMeta+A");
-    await page.keyboard.type("eng");
+    await page.keyboard.type(TYPED);
     if (opts.enter) await page.keyboard.press("Enter");
-    return { at: Date.now(), seen: activity };
+    return { at: Date.now(), seen };
   };
   let typed = await type();
   let shown = null, since = Date.now();
-  try {
-    while (Date.now() - t0 < limit) {
-      const s = await page.evaluate(([sel, hits, total]) => {
-        const text = window.__bench.text();
-        return { ok: text.includes(hits), moved: !text.includes(total), value: (window.__bench.find(sel) || {}).value, text: text.length };
-      }, [sel, HITS, TOTAL]);
-      if (s.ok) return Date.now() - t0;
-      if (s.text !== shown) { shown = s.text; since = Date.now(); }
-      const live = activity > typed.seen || s.moved;
-      // A live page that shows a wrong answer and has stopped changing for 30 s lost the search: a failed run
-      if (live && s.value === "eng" && Date.now() - since > 30000) throw new Error("stale: the page stopped on a wrong answer");
-      if (s.value !== "eng" || (!live && Date.now() - typed.at > 300)) typed = await type();
-      await page.waitForTimeout(50);
-    }
-  } finally {
-    page.off("request", bump);
+  while (Date.now() - t0 < limit) {
+    const s = await page.evaluate(([sel, hits, total]) => {
+      const text = window.__bench.text();
+      return { ok: text.includes(hits), moved: !text.includes(total), value: (window.__bench.find(sel) || {}).value, text: text.length };
+    }, [BOX, HITS, TOTAL]);
+    if (s.ok) return { ms: Date.now() - t0, tries };
+    if (s.text !== shown) { shown = s.text; since = Date.now(); }
+    const live = page.sent > typed.seen || s.moved;
+    // A live page that shows a wrong answer and has stopped changing for 30 s lost the search: a failed run
+    if (live && s.value === TYPED && Date.now() - since > 30000) throw new Error("stale: the page stopped on a wrong answer");
+    if (s.value !== TYPED || (!live && !opts.keeps && Date.now() - typed.at > QUIET)) typed = await type();
+    await page.waitForTimeout(50);
   }
   throw new Error("no search worked");
 }
@@ -141,8 +147,8 @@ async function load(browser) {
   page.on("websocket", (ws) => ws.on("framereceived", (f) => { if (counting) wsBytes += typeof f.payload === "string" ? Buffer.byteLength(f.payload) : f.payload.length; }));
   const t0 = Date.now();
   const content = await open(page, t0);
-  let usable = null, failed = null;   // usable: a search typed now gives the right answer
-  try { usable = await firstSearch(page, t0); } catch (e) { failed = String(e.message || e).slice(0, 80); }
+  let usable = null, tries = null, failed = null;   // usable: a search typed now gives the right answer
+  try { ({ ms: usable, tries } = await firstSearch(page, t0)); } catch (e) { failed = String(e.message || e).slice(0, 80); }
   counting = false;   // bytes are counted up to the first working search
   await page.waitForTimeout(1500);
   const sum = (k, f = () => true) => bodies.filter(f).reduce((a, b) => a + b[k], 0);
@@ -151,7 +157,7 @@ async function load(browser) {
   await context.close();
   const here = new URL(opts.url).host;
   const external = [...new Set(bodies.map((b) => { try { return new URL(b.url).host; } catch { return ""; } }).filter((h) => h && h !== here))];
-  return { content_ms: content, usable_ms: usable, failed, external, requests, raw_bytes: sum("raw"), gzip_bytes: sum("gz"), js_gzip_bytes: sum("gz", isJs), wasm_gzip_bytes: sum("gz", isWasm), ws_bytes: wsBytes };
+  return { content_ms: content, usable_ms: usable, tries, failed, external, requests, raw_bytes: sum("raw"), gzip_bytes: sum("gz"), js_gzip_bytes: sum("gz", isJs), wasm_gzip_bytes: sum("gz", isWasm), ws_bytes: wsBytes };
 }
 
 async function interact(browser) {

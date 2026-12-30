@@ -1,0 +1,68 @@
+{
+ "spidder": {
+  "html_bytes": 53230,
+  "first_person_in_html": true,
+  "count_in_html": true,
+  "title": "App"
+ },
+ "spidder-api": {
+  "html_bytes": 27879,
+  "first_person_in_html": false,
+  "count_in_html": false,
+  "title": "App"
+ },
+ "pyodide": {
+  "html_bytes": 786,
+  "first_person_in_html": false,
+  "count_in_html": false,
+  "title": "Team directory"
+ },
+ "fasthtml": {
+  "html_bytes": 15054,
+  "first_person_in_html": true,
+  "count_in_html": true,
+  "title": "Team directory"
+ },
+ "shiny": {
+  "html_bytes": 2424,
+  "first_person_in_html": false,
+  "count_in_html": false,
+  "title": "Team directory"
+ },
+ "dash": {
+  "html_bytes": 4421,
+  "first_person_in_html": false,
+  "count_in_html": false,
+  "title": "Team directory"
+ },
+ "nicegui": {
+  "html_bytes": 22270,
+  "first_person_in_html": false,
+  "count_in_html": false,
+  "title": "NiceGUI"
+ },
+ "gradio": {
+  "html_bytes": 18218,
+  "first_person_in_html": false,
+  "count_in_html": false,
+  "title": ""
+ },
+ "reflex": {
+  "html_bytes": 24286,
+  "first_person_in_html": true,
+  "count_in_html": true,
+  "title": "Team directory"
+ },
+ "panel": {
+  "html_bytes": 8264,
+  "first_person_in_html": false,
+  "count_in_html": false,
+  "title": "Team directory"
+ },
+ "streamlit": {
+  "html_bytes": 2943,
+  "first_person_in_html": false,
+  "count_in_html": false,
+  "title": "Streamlit"
+ }
+}

@@ -56,6 +56,8 @@ VARIANTS = {   # variant: (apps folder, data file, unit, wait for a table)
 }
 ENTER = {"streamlit", "gradio"}   # these two search on Enter (see apps/*/app.py); the rest as you type
 SHADOW = {"panel"}                # draws its widgets inside shadow roots, so the test must look inside them
+PAUSE = {"shiny": 250, "reflex": 300}   # ms these wait after the last key before they search, by default
+KEEPS = {"nicegui"}   # remembers keys typed before its WebSocket is open and sends them then, so the test types once
 TABLE_VENV = {"dash": "dash-table", "shiny": "shiny-table", "panel": "panel-table"}   # the table test needs dash[ag-grid], and pandas for the others
 CDN = {"fasthtml": "https://cdn.jsdelivr.net/"}   # its page loads htmx and Pico CSS from a CDN: nginx serves the same files
 CDN_FILES = VENVS / "cdn"
@@ -72,9 +74,9 @@ def expected(variant):
 
 def page_args(name, variant):
     """What measure.js looks for on this app's page."""
-    a = {**expected(variant), "enter": name in ENTER, "shadow": name in SHADOW}
+    a = {**expected(variant), "enter": name in ENTER, "shadow": name in SHADOW, "pause": PAUSE.get(name, 0), "keeps": name in KEEPS}
     if name == "spidder-api" and variant == "table":   # DataTable brings its own search box and count
-        a.update({"box": '[type="search"]', "totalText": f"of {a['total']:,}", "hitsText": f"of {a['hits']:,}"})
+        a.update({"box": '[type="search"]', "totalText": f"of {a['total']:,}", "hitsText": f"of {a['hits']:,}", "pause": 250})
     return a
 
 
