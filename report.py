@@ -26,7 +26,7 @@ def med(rows, key):
 def size(b):
     if b is None:
         return "–"
-    return f"{b / 1024:,.1f} KB" if b < 1024 * 1024 else f"{b / 2**20:,.1f} MB"
+    return f"{b / 1000:,.1f} KB" if b < 1e6 else f"{b / 1e6:,.1f} MB"   # 1 KB is 1,000 bytes
 
 
 def ms(v):

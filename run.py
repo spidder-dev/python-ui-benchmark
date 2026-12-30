@@ -45,6 +45,7 @@ SPIDDER = os.environ.get("SPIDDER", "spidder")
 PYODIDE = pathlib.Path(os.environ.get("PYODIDE", VENVS / "pyo/node_modules/pyodide"))
 RUNS = int(os.environ.get("RUNS", "5"))
 SESSIONS = int(os.environ.get("SESSIONS", "20"))
+RESULTS = pathlib.Path(os.environ.get("RESULTS", HERE / "results"))   # another folder keeps a second pass apart
 ALL = ["spidder", "spidder-api", "pyodide", "fasthtml", "shiny", "dash", "nicegui", "gradio", "reflex", "panel", "streamlit"]
 PORTS = {"streamlit": 8500, "spidder": 8501, "gradio": 8502, "dash": 8503, "nicegui": 8504, "reflex": 8505, "pyodide": 8507,
          "fasthtml": 8509, "panel": 8510, "shiny": 8511, "spidder-api": 8512}
@@ -361,7 +362,7 @@ def loc(path):
 
 
 def du(path):
-    return sum(f.stat().st_size for f in pathlib.Path(path).rglob("*") if f.is_file() and not f.is_symlink()) / 2**20
+    return sum(f.stat().st_size for f in pathlib.Path(path).rglob("*") if f.is_file() and not f.is_symlink()) / 1e6
 
 
 def suite_footprint(name):
@@ -405,7 +406,7 @@ if __name__ == "__main__":
     ap.add_argument("names", nargs="*")
     args = ap.parse_args()
     for suite in args.suite:
-        path = HERE / "results" / ("results.json" if suite == "main" else f"{suite}.json")
+        path = RESULTS / ("results.json" if suite == "main" else f"{suite}.json")
         results = json.loads(path.read_text()) if path.exists() else {}
         for name in args.names or ALL:
             print(f"== {suite} {name}", flush=True)
