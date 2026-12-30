@@ -1,6 +1,6 @@
 # Results
 
-Medians; every run is in the JSON files next to this one. Main test: medians of 5 runs. Tests 1, 2 and 4: medians of 3.
+Medians; every run is in the JSON files next to this one. Main test: medians of 5 runs. Tests 1, 2 and 4: medians of 3. Test 9: medians of 10 saves.
 
 **spidder** keeps the data in the page and searches there. **spidder + FastAPI** (test 3) leaves it on the server and asks for every search, as the server frameworks do.
 
@@ -149,4 +149,20 @@ The 30 browsers fill the machine themselves, so the times say more about them th
 | Panel | 600 | 466 ms | 1.0 s | 1.2 s | 10.4 s (92% of a core) |
 | Streamlit | 600 | 1.1 s | 1.4 s | 1.6 s | 12.7 s (58% of a core) |
 | Pyodide (no framework) | 600 | 284 ms | 536 ms | 645 ms | 0.0 s (0% of a core) |
+
+## Test 9: save to screen (development mode, on this machine)
+
+From saving a change in the app's file to seeing it in the open page. Medians of 10 saves: 5 that change what the page looks like, and 5 that change what the code works out.
+
+| Framework | All 10 saves | Quickest and slowest | A change of looks | A change of code | Second pass |
+|---|---|---|---|---|---|
+| spidder | 209 ms | 159 ms to 273 ms | 234 ms | 184 ms | 210 ms |
+| FastHTML | 1.3 s | 1.2 s to 1.3 s | 1.3 s | 1.3 s | 1.3 s |
+| Shiny | 663 ms | 600 ms to 722 ms | 633 ms | 671 ms | 674 ms |
+| Dash | 2.6 s | 2.2 s to 2.9 s | 2.6 s | 2.6 s | 2.5 s |
+| NiceGUI | 1.3 s | 842 ms to 1.8 s | 1.6 s | 1.1 s | 1.3 s |
+| Gradio | 262 ms | 214 ms to 360 ms | 259 ms | 275 ms | 265 ms |
+| Reflex | 822 ms | 621 ms to 1.0 s | 993 ms | 659 ms | 848 ms |
+| Panel | 260 ms | 239 ms to 297 ms | 247 ms | 267 ms | 272 ms |
+| Streamlit | 55 ms | 47 ms to 69 ms | 50 ms | 56 ms | 57 ms |
 

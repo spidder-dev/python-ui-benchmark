@@ -32,7 +32,7 @@ def size(b):
 def ms(v):
     if v is None:
         return "–"
-    return f"{v:,.0f} ms" if v < 1000 else f"{v / 1000:,.1f} s"
+    return f"{int(v + 0.5):,} ms" if v < 1000 else f"{v / 1000:,.1f} s"
 
 
 def rows(data):
@@ -101,7 +101,7 @@ def main_table(data):
 
 def main():
     out = ["# Results\n", "Medians; every run is in the JSON files next to this one. "
-           "Main test: medians of 5 runs. Tests 1, 2 and 4: medians of 3.\n",
+           "Main test: medians of 5 runs. Tests 1, 2 and 4: medians of 3. Test 9: medians of 10 saves.\n",
            "**spidder** keeps the data in the page and searches there. **spidder + FastAPI** (test 3) leaves it on the server and asks "
            "for every search, as the server frameworks do.\n"]
     out += ["## Main test: 200 people\n", main_table(load("results.json")), "",
@@ -138,6 +138,17 @@ def main():
                   [[NAMES[k], "error" if "error" in v else v["changes"], "" if "error" in v else ms(v["p50_ms"]), "" if "error" in v else ms(v["p95_ms"]),
                     "" if "error" in v else ms(v["max_ms"]), "" if "error" in v else f"{v['server_cpu_s']:.1f} s ({v['server_cpu_pct_of_one_core']:.0f}% of a core)"]
                    for k, v in rows(crowd)]), ""]
+
+    kept = {k: v if isinstance(v, dict) else [r for r in v if not r["warm_up"]] for k, v in rows(load("reload.json"))}
+    again = {k: [r for r in v if not r["warm_up"]] for k, v in rows(load("second-pass/reload.json")) if isinstance(v, list)}
+    of = lambda runs, kind: [r for r in runs if r["kind"] == kind]
+    out += ["## Test 9: save to screen (development mode, on this machine)\n",
+            "From saving a change in the app's file to seeing it in the open page. Medians of 10 saves: 5 that change what the page looks like, "
+            "and 5 that change what the code works out.\n",
+            table(["Framework", "All 10 saves", "Quickest and slowest", "A change of looks", "A change of code", "Second pass"],
+                  [[NAMES[k]] + (["error"] + [""] * 4 if isinstance(v, dict) else
+                    [cell(v, "ms", ms), spread(v, "ms"), cell(of(v, "look"), "ms", ms), cell(of(v, "code"), "ms", ms), cell(again.get(k, []), "ms", ms)])
+                   for k, v in kept.items()]), ""]
     (R / "report.md").write_text("\n".join(out) + "\n")
     print("\n".join(out))
 

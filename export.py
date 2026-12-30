@@ -47,7 +47,7 @@ def cpu():
             return line.split(":", 1)[1].strip()
 
 
-main, big, table, far, seo, a11y, foot, crowd = (load(f"{n}.json") for n in ("results", "big", "table", "far", "seo", "a11y", "footprint", "crowd"))
+main, big, table, far, seo, a11y, foot, crowd, saves = (load(f"{n}.json") for n in ("results", "big", "table", "far", "seo", "a11y", "footprint", "crowd", "reload"))
 frameworks = []
 for k in ORDER:
     m = main[k]
@@ -62,6 +62,8 @@ for k in ORDER:
         "big": loads(big[k], ["desktop", "phone"]), "table": loads(table[k], ["desktop", "phone"]), "far": loads(far[k], ["far"]),
         "seo": seo[k]["first_person_in_html"], "a11y": {"rules": a11y[k]["rules_failed"], "ids": [x["id"] for x in a11y[k]["violations"]]},
         "footprint": {x: foot[k][x] for x in ("install_mb", "packages", "app_lines", "table_app_lines", "project_mb") if x in foot[k]},
+        # save to screen, in development mode: none for spidder + FastAPI (the same `spidder dev`) and Pyodide (it has no such mode)
+        "save": stat([r for r in saves[k] if not r["warm_up"]], "ms") if isinstance(saves.get(k), list) else None,
     })
 # The main test was run a second time, in the opposite order: how far its phone times moved, and if the ranking held
 second = load("second-pass/results.json")
@@ -78,6 +80,6 @@ summary = {
 (HERE / "results/summary.json").write_text(json.dumps(summary, indent=1) + "\n")
 print("results/summary.json:", len(frameworks), "frameworks,", summary["date"], browser, summary["machine"], again)
 runs = {"date": summary["date"], "versions": {f["name"]: f["version"] for f in frameworks}, "main": main, "main, second pass": second, "big list": big, "table": table,
-        "far network": far, "seo": seo, "accessibility": a11y, "footprint": foot, "30 users": crowd}
+        "far network": far, "seo": seo, "accessibility": a11y, "footprint": foot, "30 users": crowd, "save to screen": saves, "save to screen, second pass": load("second-pass/reload.json")}
 (HERE / "results/runs.json").write_text(json.dumps(runs) + "\n")
 print("results/runs.json:", (HERE / "results/runs.json").stat().st_size, "bytes")

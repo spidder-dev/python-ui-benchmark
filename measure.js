@@ -6,6 +6,7 @@
 //   node measure.js '{"url": "...", "mode": "cpu"}'                 (prints START, DONE, then waits to be killed)
 //   node measure.js '{"url": "...", "mode": "axe"}'                 (accessibility audit with axe-core)
 //   node measure.js '{"url": "...", "mode": "crowd", "n": 30, "k": 10}'
+//   node measure.js '{"url": "...", "mode": "reload", "runs": 5, "file": "/path/to/the/app.py"}'   (changes that file)
 //
 // Every mode also takes: "total" and "hits" (the count shown with no search and for "eng"; 200 and 120
 // by default), "unit" ("people" or "rows"), "table" (true: wait for a table or grid as well), and
@@ -20,6 +21,7 @@
 // then works. "Search" means: type "eng" and wait for the right count; the clock starts at the last key.
 const { chromium } = require("playwright");
 const zlib = require("zlib");
+const fs = require("fs");
 
 const opts = JSON.parse(process.argv[2]);
 const TOTAL = opts.totalText || `${opts.total || 200} ${opts.unit || "people"}`;
@@ -69,7 +71,7 @@ async function newPage(browser, profile) {
   page.on("websocket", (ws) => ws.on("framesent", (f) => count(f.payload)));
   const cdp = await context.newCDPSession(page);
   await cdp.send("Network.enable");
-  await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
+  if (opts.mode !== "reload") await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });   // a developer's browser keeps its cache
   const p = PROFILES[profile || "desktop"];
   if (opts.shaper) {
     // shaper.py slows the network for every kind of traffic; Chrome only slows the CPU
@@ -224,6 +226,39 @@ async function crowd(browser) {
   return { users: opts.n, changes: times.length, wall_ms: wall, p50_ms: q(0.5), p95_ms: q(0.95), max_ms: times[times.length - 1] };
 }
 
+// Save to screen: with the app running in its own development mode and open in the browser, changes a word in the
+// app's file and times how long the page takes to show it. Two kinds of change, in turn, that every app has: the
+// search box's grey text (what the page looks like) and the count's words (what the code works out). The wait
+// between saves has a random part, so that a watcher that looks every N ms is not always caught at the same moment.
+async function reload(browser) {
+  const { context, page } = await newPage(browser, "desktop");
+  await open(page, Date.now());
+  const source = fs.readFileSync(opts.file, "utf8");
+  const KINDS = {
+    look: { find: "Search by name or role", put: (n) => `Search by name or role ${n}`, seen: ([, t]) => !!window.__bench.find(`[placeholder="${t}"]`) },
+    code: { find: "} people", put: (n) => `} people ${n}`, seen: ([t]) => !!document.body && window.__bench.text().includes(t) },
+  };
+  for (const k of Object.values(KINDS)) if (!source.includes(k.find)) throw new Error(`"${k.find}" is not in ${opts.file}`);
+  const out = [];
+  for (let i = 0; i <= opts.runs; i++) {
+    for (const [kind, k] of Object.entries(KINDS)) {
+      await page.waitForTimeout(3000 + Math.random() * 1000);
+      const mark = `v${100 + out.length}`;   // never a part of another one
+      const t0 = Date.now();
+      fs.writeFileSync(opts.file, source.replaceAll(k.find, k.put(mark)));
+      let ms = null;
+      try {
+        await page.waitForFunction(k.seen, [`${opts.total} people ${mark}`, `Search by name or role ${mark}`], { timeout: 30000, polling: "raf" });
+        ms = Date.now() - t0;
+      } catch { await page.reload(); }   // never shown: a failed run, and the page is opened again
+      out.push({ kind, ms, warm_up: i === 0 });
+    }
+  }
+  fs.writeFileSync(opts.file, source);
+  await context.close();
+  return out;
+}
+
 (async () => {
   // CHROMIUM_PATH: use a browser already installed (the runs in results/ used Playwright's headless shell, build 1243)
   const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
@@ -249,6 +284,7 @@ async function crowd(browser) {
     await new Promise(() => {});
   }
   if (opts.mode === "axe") { console.log(JSON.stringify(await axe(browser))); await browser.close(); return; }
+  if (opts.mode === "reload") { for (const r of await reload(browser)) console.log(JSON.stringify(r)); await browser.close(); return; }
   if (opts.mode === "crowd") { console.log(JSON.stringify(await crowd(browser))); await browser.close(); return; }
   for (let i = 0; i < (opts.runs || 1); i++) {
     const r = opts.mode === "load" ? await load(browser) : await interact(browser);

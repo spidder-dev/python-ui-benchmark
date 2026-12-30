@@ -12,6 +12,7 @@ Suites (results/<suite>.json, and a table in results/<suite>.md):
     a11y       test 6: axe-core's WCAG 2.1 A/AA audit
     footprint  test 7: install size, packages, lines of code, start and build time
     crowd      test 8: 30 users searching at once on this one machine
+    reload     test 9: save a change in the app's file, and time until the open page shows it (development mode)
 
 "spidder-api" is spidder with a FastAPI backend: the data stays on the server and every search asks it (test 3),
 as the server frameworks do. "spidder" holds its data in the page and searches there.
@@ -46,6 +47,7 @@ PYODIDE = pathlib.Path(os.environ.get("PYODIDE", VENVS / "pyo/node_modules/pyodi
 RUNS = int(os.environ.get("RUNS", "5"))
 SESSIONS = int(os.environ.get("SESSIONS", "20"))
 RESULTS = pathlib.Path(os.environ.get("RESULTS", HERE / "results"))   # another folder keeps a second pass apart
+HOT = ["spidder", "fasthtml", "shiny", "dash", "nicegui", "gradio", "reflex", "panel", "streamlit"]   # the reload test
 ALL = ["spidder", "spidder-api", "pyodide", "fasthtml", "shiny", "dash", "nicegui", "gradio", "reflex", "panel", "streamlit"]
 PORTS = {"streamlit": 8500, "spidder": 8501, "gradio": 8502, "dash": 8503, "nicegui": 8504, "reflex": 8505, "pyodide": 8507,
          "fasthtml": 8509, "panel": 8510, "shiny": 8511, "spidder-api": 8512}
@@ -131,6 +133,31 @@ def command(name, work, port, variant):
     return [py(fw), "app.py"]
 
 
+# Each framework's own development mode, as its documentation gives it. DEV: changes to the app's file; dev_command: the command.
+DEV = {
+    "fasthtml": [("fast_app()", "fast_app(live=True)"), ("reload=False", "reload=True")],
+    "dash": [("debug=False", "debug=True")],
+    "nicegui": [("reload=False", "reload=True")],
+}
+DEV_ENV = {"panel": {"PYTHONPATH": str(VENVS / "dev-extra")}}   # Panel's documentation asks for `watchfiles` with --dev
+
+
+def dev_command(name, work, port):
+    py = str(VENVS / f"venv-{name}" / "bin" / "python")
+    app = work / "app.py"
+    for old, new in DEV.get(name, []):
+        text = app.read_text()
+        assert old in text, (name, old)
+        app.write_text(text.replace(old, new))
+    if name == "spidder":
+        return [SPIDDER, "dev", "app.py", "--port", str(port)]
+    if name == "gradio":
+        return [str(VENVS / "venv-gradio/bin/gradio"), "app.py"]
+    if name == "reflex":
+        return [str(VENVS / "venv-reflex/bin/reflex"), "run", "--frontend-port", str(port), "--backend-port", str(port + 100)]
+    return command(name, work, port, "base") + {"shiny": ["--reload"], "panel": ["--dev"], "streamlit": ["--server.runOnSave", "true"]}.get(name, [])
+
+
 def tree(proc):
     p = psutil.Process(proc.pid)
     return [p] + p.children(recursive=True)
@@ -196,7 +223,10 @@ SHAPERS = {}   # app url -> its shaper's control address
 
 
 class Server:
-    def __init__(self, name, variant):
+    def __init__(self, name, variant, dev=False):
+        # in development mode the browser talks to the app itself, as it does on a developer's machine. (nginx stays
+        # for FastHTML, only to serve the files its page loads from a CDN, which this machine can't reach)
+        PROXY, SHAPER = (name in CDN, False) if dev else (globals()["PROXY"], globals()["SHAPER"])
         self.name, self.variant = name, variant
         self.port = PORTS[name]
         self.proxy_port, self.shape_port, self.control_port = self.port + 1000, self.port + 2000, self.port + 3000
@@ -209,10 +239,11 @@ class Server:
             if any(c.laddr.port == port and c.status == psutil.CONN_LISTEN for c in psutil.net_connections("tcp")):
                 raise RuntimeError(f"port {port} is already in use: stop whatever is on it first")
         work = workdir(name, variant)
-        cmd = command(name, work, self.port, variant)   # builds static apps first
-        self.log = open(VENVS / f"server-{variant}-{name}.log", "w")
+        self.app_file = work / "bench/bench.py" if name == "reflex" else work / "app.py"
+        cmd = dev_command(name, work, self.port) if dev else command(name, work, self.port, variant)   # builds static apps first
+        self.log = open(VENVS / f"server-{'dev' if dev else variant}-{name}.log", "w")
         t = time.time()
-        env = self.env()
+        env = {**self.env(), **(DEV_ENV.get(name, {}) if dev else {})}
         if PROXY and name == "reflex":   # Reflex's documented setup behind a proxy: tell it its public address
             env["REFLEX_API_URL"] = env["REFLEX_DEPLOY_URL"] = self.url.rstrip("/")
         self.proc = subprocess.Popen(cmd, cwd=work, stdout=self.log, stderr=subprocess.STDOUT, start_new_session=True, env=env)
@@ -355,6 +386,16 @@ def suite_crowd(name):
         s.stop()
 
 
+def suite_reload(name):
+    if name in ("spidder-api", "pyodide"):
+        raise RuntimeError("no development mode of its own")
+    s = Server(name, "base", dev=True)
+    try:
+        return measure({**page_args(name, "base"), "url": s.url, "mode": "reload", "runs": int(os.environ.get("SAVES", "5")), "file": str(s.app_file)})
+    finally:
+        s.stop()
+
+
 def loc(path):
     n = 0
     for f in sorted(path.rglob("*")):
@@ -399,6 +440,7 @@ SUITES = {
     "a11y": suite_a11y,
     "footprint": suite_footprint,
     "crowd": suite_crowd,
+    "reload": suite_reload,
 }
 
 
@@ -410,7 +452,7 @@ if __name__ == "__main__":
     for suite in args.suite:
         path = RESULTS / ("results.json" if suite == "main" else f"{suite}.json")
         results = json.loads(path.read_text()) if path.exists() else {}
-        for name in args.names or ALL:
+        for name in args.names or (HOT if suite == "reload" else ALL):
             print(f"== {suite} {name}", flush=True)
             try:
                 results[name] = SUITES[suite](name)

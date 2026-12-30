@@ -49,6 +49,7 @@ JSON files next to it.
 | **6. Accessibility** | [axe-core](https://github.com/dequelabs/axe-core)'s WCAG 2.1 A and AA audit of the loaded app |
 | **7. Footprint** | Install size, packages installed, lines of code, server start and build time |
 | **8. 30 users** | 30 browser sessions on one machine, each searching and clearing 10 times at once. The browsers fill the machine themselves (spidder alone, whose server does nothing here, needs 177 ms), and a second run moved some times by more than half, so we don't compare frameworks by it. Its server CPU is the useful part |
+| **9. Save to screen** | The app runs in its framework's own development mode, open in a browser. From saving a change in its file to seeing it on the page, on one machine |
 
 ## What is measured
 
@@ -128,6 +129,13 @@ counts as **failed**: medians use the runs that worked, and the report says how 
 - **Everything goes over HTTP/1.1**, without encryption, because browsers use HTTP/2 only with HTTPS. This is slower for
   apps that load many files, and for spidder + FastAPI's search on slow networks: a newer search cancels the one before it,
   HTTP/1.1 can only do that by closing the connection, and opening a new one costs one more round trip.
+- **Save to screen uses each framework's documented development mode** with its default settings: `spidder dev`; FastHTML's
+  `fast_app(live=True)` and `serve(reload=True)`; `shiny run --reload`; Dash's and NiceGUI's `debug=True` and `reload=True`;
+  the `gradio` command; `reflex run`; `panel serve --dev` with the `watchfiles` package its documentation asks for; and
+  Streamlit's `runOnSave` setting, which saves its user a click on "Always rerun". Defaults matter here: Dash's page asks for
+  changes every 3 seconds, and FastHTML's waits 1 second before it connects again. Five of the ten saves change the
+  search box's grey text, and five the count's words, in turn; a first save of each kind is a warm-up. There is no nginx
+  or slow network, as on a developer's machine (only FastHTML's page goes through nginx, for its CDN files).
 - **The accessibility test sees each app as its short version is written.** The failed rule "html-has-lang" (the page doesn't
   say its language) is one setting away in FastHTML (`htmlkw`), Shiny (`lang`), Dash (`index_string`) and NiceGUI
   (`language`); the others set it by default.
@@ -153,6 +161,10 @@ add dash-table "dash[ag-grid]"; add shiny-table shiny pandas; add panel-table pa
 ```
 
 ```bash
+uv pip install -q --python venvs/venv-panel/bin/python --target venvs/dev-extra watchfiles
+```
+
+```bash
 for f in npm/htmx.org@4.0.2/dist/htmx.min.js gh/answerdotai/fasthtml-js@1.0.13/fasthtml.js gh/answerdotai/surreal@main/surreal.js gh/gnat/css-scope-inline@main/script.js npm/@sveti/blades@latest/css/pico.min.css; do curl -sL --create-dirs -o venvs/cdn/$f https://cdn.jsdelivr.net/$f; done
 ```
 
@@ -165,7 +177,7 @@ export BENCH_VENVS=$PWD/venvs SPIDDER=$PWD/venvs/venv-spidder/bin/spidder
 ```
 
 ```bash
-venvs/venv-runner/bin/python run.py --suite main --suite big --suite table --suite far --suite seo --suite a11y --suite footprint --suite crowd
+venvs/venv-runner/bin/python run.py --suite main --suite big --suite table --suite far --suite seo --suite a11y --suite footprint --suite crowd --suite reload
 ```
 
 ```bash
@@ -181,19 +193,19 @@ of `shaper.py` (WebSocket messages are then not slowed), and `PROXY=0` measures 
 
 Medians (5 runs for 200 people, 3 for the rest); every table is in [`results/report.md`](results/report.md).
 
-| Framework | Download | Ready, phone | Search, phone | Ready, desktop | 5,000 people: ready, phone | 5,000 people: search, phone | Search, far network |
-|---|---|---|---|---|---|---|---|
-| spidder | 11.5 KB | 611 ms | 13 ms | 81 ms | 1.8 s | 61 ms | 3 ms |
-| spidder + FastAPI | 11.0 KB | 1.0 s | 337 ms | 136 ms | 1.7 s | 453 ms | 626 ms |
-| FastHTML | 32.9 KB | 1.2 s | 204 ms | 151 ms | 2.8 s | 879 ms | 327 ms |
-| Shiny | 311 KB | 3.1 s | 450 ms | 468 ms | 4.8 s | 1.1 s | 577 ms |
-| Dash | 259 KB | 3.1 s | 302 ms | 310 ms | 7.5 s | 2.9 s | 346 ms |
-| NiceGUI | 462 KB | 3.7 s | 252 ms | 357 ms | 6.4 s | 2.4 s | 328 ms |
-| Gradio | 357 KB | 4.0 s | 428 ms | 352 ms | 9.5 s | 2.4 s | 646 ms |
-| Reflex | 364 KB | 3.3 s | 533 ms | 505 ms | 5.2 s | 1.8 s | 628 ms |
-| Panel | 827 KB | 6.0 s | 274 ms | 401 ms | 10.8 s | 2.0 s | 361 ms |
-| Streamlit | 1.1 MB | 8.1 s | 231 ms | 499 ms | 11.4 s | 1.7 s | 367 ms |
-| Pyodide (no framework) | 6.4 MB | 40.2 s | 40 ms | 2.4 s | 42.4 s | 438 ms | 8 ms |
+| Framework | Download | Ready, phone | Search, phone | Ready, desktop | 5,000 people: ready, phone | 5,000 people: search, phone | Search, far network | Save to screen |
+|---|---|---|---|---|---|---|---|---|
+| spidder | 11.5 KB | 611 ms | 13 ms | 81 ms | 1.8 s | 61 ms | 3 ms | 209 ms |
+| spidder + FastAPI | 11.0 KB | 1.0 s | 337 ms | 136 ms | 1.7 s | 453 ms | 626 ms | – |
+| FastHTML | 32.9 KB | 1.2 s | 204 ms | 151 ms | 2.8 s | 879 ms | 327 ms | 1.3 s |
+| Shiny | 311 KB | 3.1 s | 450 ms | 468 ms | 4.8 s | 1.1 s | 577 ms | 663 ms |
+| Dash | 259 KB | 3.1 s | 302 ms | 310 ms | 7.5 s | 2.9 s | 346 ms | 2.6 s |
+| NiceGUI | 462 KB | 3.7 s | 252 ms | 357 ms | 6.4 s | 2.4 s | 328 ms | 1.3 s |
+| Gradio | 357 KB | 4.0 s | 428 ms | 352 ms | 9.5 s | 2.4 s | 646 ms | 262 ms |
+| Reflex | 364 KB | 3.3 s | 533 ms | 505 ms | 5.2 s | 1.8 s | 628 ms | 822 ms |
+| Panel | 827 KB | 6.0 s | 274 ms | 401 ms | 10.8 s | 2.0 s | 361 ms | 260 ms |
+| Streamlit | 1.1 MB | 8.1 s | 231 ms | 499 ms | 11.4 s | 1.7 s | 367 ms | 55 ms |
+| Pyodide (no framework) | 6.4 MB | 40.2 s | 40 ms | 2.4 s | 42.4 s | 438 ms | 8 ms | – |
 
 "Ready" is the "usable" time: the first search that gives the right answer.
 
@@ -216,6 +228,8 @@ Medians (5 runs for 200 people, 3 for the rest); every table is in [`results/rep
 - **A table on a server.** FastHTML's plain HTML table is ready on the phone after 1.1 s, spidder + FastAPI's `DataTable` after
   1.6 s. On the phone, five frameworks also search their table faster; 250 ms of `DataTable`'s time is its wait after the last key.
 - **Content in the HTML.** spidder writes its data into the page; with FastAPI it doesn't, and FastHTML and Reflex do.
+- **Save to screen.** Streamlit shows a saved change after 55 ms, spidder after 209 ms. Streamlit runs the script again and sends
+  what changed; spidder compiles the file and opens the page again. Panel (260 ms) and Gradio (262 ms) are close behind.
 - **Lines of code.** Streamlit's app has 8, Shiny's and Panel's 9, spidder's 16.
 - **Python packages in the page's own code.** The server frameworks can call pandas or any other package behind a button. spidder's
   components become JavaScript, so that code goes behind an API.
@@ -225,7 +239,7 @@ Medians (5 runs for 200 people, 3 for the rest); every table is in [`results/rep
 ([`results/second-pass/`](results/second-pass/)). On the phone, no "ready" time moved by more than 4%, and the ranking was the same. On the desktop,
 where the times are short, single measures moved by up to 16% (Dash, ready: 310 and 261 ms). Two things came out the same way
 both times: spidder was ready first, and the same five frameworks searched faster than spidder + FastAPI on the phone.
-The report and the page on spidder.in show the first pass.
+The save-to-screen test also ran twice: no middle time moved by more than 6%, and the ranking was the same. The report and the page on spidder.in show the first pass.
 
 **Failed runs:** NiceGUI's early keys (see above) went out in the wrong order in 2 of its 50 timed runs in the first pass and in 2 of 20 in the
 second. No other framework had a failed run.
