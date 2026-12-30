@@ -116,5 +116,123 @@
     "failed": null
    }
   ]
+ },
+ "spidder-api": {
+  "load_desktop": [
+   {
+    "run": 0,
+    "content_ms": 130,
+    "usable_ms": 279,
+    "failed": null,
+    "external": [],
+    "requests": 4,
+    "raw_bytes": 708823,
+    "gzip_bytes": 52342,
+    "js_gzip_bytes": 0,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   },
+   {
+    "run": 1,
+    "content_ms": 123,
+    "usable_ms": 230,
+    "failed": null,
+    "external": [],
+    "requests": 3,
+    "raw_bytes": 455312,
+    "gzip_bytes": 35843,
+    "js_gzip_bytes": 0,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   },
+   {
+    "run": 2,
+    "content_ms": 130,
+    "usable_ms": 246,
+    "failed": null,
+    "external": [],
+    "requests": 3,
+    "raw_bytes": 455312,
+    "gzip_bytes": 35843,
+    "js_gzip_bytes": 0,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   }
+  ],
+  "search_desktop": [
+   {
+    "run": 0,
+    "search_ms": 41,
+    "failed": null
+   },
+   {
+    "run": 1,
+    "search_ms": 37,
+    "failed": null
+   },
+   {
+    "run": 2,
+    "search_ms": 39,
+    "failed": null
+   }
+  ],
+  "load_phone": [
+   {
+    "run": 0,
+    "content_ms": 1096,
+    "usable_ms": 1982,
+    "failed": null,
+    "external": [],
+    "requests": 3,
+    "raw_bytes": 455312,
+    "gzip_bytes": 35843,
+    "js_gzip_bytes": 0,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   },
+   {
+    "run": 1,
+    "content_ms": 1439,
+    "usable_ms": 2396,
+    "failed": null,
+    "external": [],
+    "requests": 3,
+    "raw_bytes": 455312,
+    "gzip_bytes": 35843,
+    "js_gzip_bytes": 0,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   },
+   {
+    "run": 2,
+    "content_ms": 1123,
+    "usable_ms": 1983,
+    "failed": null,
+    "external": [],
+    "requests": 3,
+    "raw_bytes": 455312,
+    "gzip_bytes": 35843,
+    "js_gzip_bytes": 0,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   }
+  ],
+  "search_phone": [
+   {
+    "run": 0,
+    "search_ms": 502,
+    "failed": null
+   },
+   {
+    "run": 1,
+    "search_ms": 512,
+    "failed": null
+   },
+   {
+    "run": 2,
+    "search_ms": 485,
+    "failed": null
+   }
+  ]
  }
 }
