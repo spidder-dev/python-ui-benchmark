@@ -62,7 +62,6 @@ for k in ORDER:
         "big": loads(big[k], ["desktop", "phone"]), "table": loads(table[k], ["desktop", "phone"]), "far": loads(far[k], ["far"]),
         "seo": seo[k]["first_person_in_html"], "a11y": {"rules": a11y[k]["rules_failed"], "ids": [x["id"] for x in a11y[k]["violations"]]},
         "footprint": {x: foot[k][x] for x in ("install_mb", "packages", "app_lines", "table_app_lines", "project_mb") if x in foot[k]},
-        "crowd": {x: crowd[k][x] for x in ("p50_ms", "p95_ms", "server_cpu_pct_of_one_core")},
     })
 # The main test was run a second time, in the opposite order: how far its phone times moved, and if the ranking held
 second = load("second-pass/results.json")

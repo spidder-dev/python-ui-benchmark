@@ -133,6 +133,7 @@ def main():
 
     crowd = load("crowd.json")
     out += ["## Test 8: 30 users at once (on one 4-CPU machine, browsers included)\n",
+            "The 30 browsers fill the machine themselves, so the times say more about them than about a server, and they move between runs. Compare the server CPU.\n",
             table(["Framework", "Search changes", "Median time per change", "95th percentile", "Slowest", "Server CPU used"],
                   [[NAMES[k], "error" if "error" in v else v["changes"], "" if "error" in v else ms(v["p50_ms"]), "" if "error" in v else ms(v["p95_ms"]),
                     "" if "error" in v else ms(v["max_ms"]), "" if "error" in v else f"{v['server_cpu_s']:.1f} s ({v['server_cpu_pct_of_one_core']:.0f}% of a core)"]

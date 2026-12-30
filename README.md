@@ -48,7 +48,7 @@ JSON files next to it.
 | **5. SEO** | Whether the content is in the HTML, before any JavaScript runs (what search engines and link previews read first) |
 | **6. Accessibility** | [axe-core](https://github.com/dequelabs/axe-core)'s WCAG 2.1 A and AA audit of the loaded app |
 | **7. Footprint** | Install size, packages installed, lines of code, server start and build time |
-| **8. 30 users** | 30 browser sessions on one machine, each searching and clearing 10 times at once |
+| **8. 30 users** | 30 browser sessions on one machine, each searching and clearing 10 times at once. The browsers fill the machine themselves (spidder alone, whose server does nothing here, needs 177 ms), and a second run moved some times by more than half, so we don't compare frameworks by it. Its server CPU is the useful part |
 
 ## What is measured
 

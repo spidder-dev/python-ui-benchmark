@@ -134,6 +134,8 @@ The quickest and the slowest of the 5 runs:
 
 ## Test 8: 30 users at once (on one 4-CPU machine, browsers included)
 
+The 30 browsers fill the machine themselves, so the times say more about them than about a server, and they move between runs. Compare the server CPU.
+
 | Framework | Search changes | Median time per change | 95th percentile | Slowest | Server CPU used |
 |---|---|---|---|---|---|
 | spidder | 600 | 177 ms | 266 ms | 323 ms | 0.0 s (0% of a core) |
