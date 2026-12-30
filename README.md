@@ -221,7 +221,14 @@ Medians (5 runs for 200 people, 3 for the rest); every table is in [`results/rep
   components become JavaScript, so that code goes behind an API.
 - **Maturity.** spidder is pre-alpha. Most of the others have been used in production for years.
 
-@@SECOND@@
+**Twice, to be sure.** After everything else we ran the main test a second time, with the frameworks in the opposite order
+([`results/second-pass/`](results/second-pass/)). On the phone, no "ready" time moved by more than 4%, and the ranking was the same. On the desktop,
+where the times are short, single measures moved by up to 16% (Dash, ready: 310 and 261 ms). Two things came out the same way
+both times: spidder was ready first, and the same five frameworks searched faster than spidder + FastAPI on the phone.
+The report and the page on spidder.in show the first pass.
+
+**Failed runs:** NiceGUI's early keys (see above) went out in the wrong order in 2 of its 50 timed runs in the first pass and in 2 of 20 in the
+second. No other framework had a failed run.
 
 **Not measured:** apps with many pages, sign-in or a database; HTTPS with HTTP/2; real phones; other browsers; long sessions;
 how pleasant each framework is to work with.

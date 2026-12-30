@@ -64,16 +64,21 @@ for k in ORDER:
         "footprint": {x: foot[k][x] for x in ("install_mb", "packages", "app_lines", "table_app_lines", "project_mb") if x in foot[k]},
         "crowd": {x: crowd[k][x] for x in ("p50_ms", "p95_ms", "server_cpu_pct_of_one_core")},
     })
+# The main test was run a second time, in the opposite order: how far its phone times moved, and if the ranking held
+second = load("second-pass/results.json")
+ready = {k: [statistics.median(r["usable_ms"] for r in d[k]["phone"] if r["usable_ms"] is not None) for d in (main, second)] for k in ORDER}
+again = {"phone_ready_moved_pct": round(max(abs(b - a) / a for a, b in ready.values()) * 100),
+         "same_order": sorted(ready, key=lambda k: ready[k][0]) == sorted(ready, key=lambda k: ready[k][1])}
 day = max(f.stat().st_mtime for f in (HERE / "results").glob("*.json") if f.name not in ("summary.json", "runs.json"))
 browser = subprocess.run([os.environ["CHROMIUM_PATH"], "--version"], capture_output=True, text=True).stdout.strip()
 summary = {
     "date": datetime.datetime.fromtimestamp(day, datetime.timezone.utc).date().isoformat(), "browser": browser, "python": platform.python_version(),
     "machine": {"cpu": cpu(), "cpus": os.cpu_count(), "ram_gb": round(os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 2**30), "os": platform.system()},
-    "frameworks": frameworks,
+    "second_pass": again, "frameworks": frameworks,
 }
 (HERE / "results/summary.json").write_text(json.dumps(summary, indent=1) + "\n")
-print("results/summary.json:", len(frameworks), "frameworks,", summary["date"], browser, summary["machine"])
-runs = {"date": summary["date"], "versions": {f["name"]: f["version"] for f in frameworks}, "main": main, "big list": big, "table": table,
+print("results/summary.json:", len(frameworks), "frameworks,", summary["date"], browser, summary["machine"], again)
+runs = {"date": summary["date"], "versions": {f["name"]: f["version"] for f in frameworks}, "main": main, "main, second pass": second, "big list": big, "table": table,
         "far network": far, "seo": seo, "accessibility": a11y, "footprint": foot, "30 users": crowd}
 (HERE / "results/runs.json").write_text(json.dumps(runs) + "\n")
 print("results/runs.json:", (HERE / "results/runs.json").stat().st_size, "bytes")

@@ -8,6 +8,10 @@
   "ram_gb": 16,
   "os": "Linux"
  },
+ "second_pass": {
+  "phone_ready_moved_pct": 4,
+  "same_order": true
+ },
  "frameworks": [
   {
    "id": "spidder",
