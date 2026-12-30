@@ -8,9 +8,9 @@ import statistics
 
 HERE = pathlib.Path(__file__).resolve().parent
 R = HERE / "results"
-ORDER = ["spidder", "spidder-prerender", "pyodide", "streamlit", "gradio", "dash", "nicegui", "reflex"]
-NAMES = {"spidder": "spidder", "spidder-prerender": "spidder `--prerender`", "pyodide": "Pyodide (floor)", "streamlit": "Streamlit",
-         "gradio": "Gradio", "dash": "Dash", "nicegui": "NiceGUI", "reflex": "Reflex"}
+ORDER = ["spidder", "spidder-api", "fasthtml", "shiny", "dash", "nicegui", "gradio", "reflex", "panel", "streamlit", "pyodide"]
+NAMES = {"spidder": "spidder", "spidder-api": "spidder + FastAPI", "fasthtml": "FastHTML", "shiny": "Shiny", "dash": "Dash", "nicegui": "NiceGUI",
+         "gradio": "Gradio", "reflex": "Reflex", "panel": "Panel", "streamlit": "Streamlit", "pyodide": "Pyodide (no framework)"}
 
 
 def load(name):
@@ -54,6 +54,19 @@ def cell(rows, key, fmt):
     return v + (f" ({bad} of {n} runs failed)" if bad else "")
 
 
+def spread(rows, key):
+    """The quickest and the slowest run."""
+    vals = [r[key] for r in rows if r.get(key) is not None]
+    return f"{ms(min(vals))} to {ms(max(vals))}" if vals else "–"
+
+
+def spread_table(data):
+    parts = [("Usable, desktop", "desktop", "usable_ms"), ("Usable, phone", "phone", "usable_ms"),
+             ("Search update, desktop", "search", "search_ms"), ("Search update, phone", "search_phone", "search_ms")]
+    return table(["Framework"] + [p[0] for p in parts],
+                 [[NAMES[k]] + (["error"] * 4 if "error" in v else [spread(v[a], b) for _, a, b in parts]) for k, v in rows(data)])
+
+
 def loads_table(data, profiles):
     head = ["Framework", "Download (gzip)"]
     for p in profiles:
@@ -88,8 +101,11 @@ def main_table(data):
 
 def main():
     out = ["# Results\n", "Medians; every run is in the JSON files next to this one. "
-           "Main test: medians of 5 runs. Tests 1, 2 and 4: medians of 3.\n"]
-    out += ["## Main test: 200 people\n", main_table(load("results.json")), ""]
+           "Main test: medians of 5 runs. Tests 1, 2 and 4: medians of 3.\n",
+           "**spidder** keeps the data in the page and searches there. **spidder + FastAPI** (test 3) leaves it on the server and asks "
+           "for every search, as the server frameworks do.\n"]
+    out += ["## Main test: 200 people\n", main_table(load("results.json")), "",
+            "The quickest and the slowest of the 5 runs:\n", spread_table(load("results.json")), ""]
     out += ["## Test 1: big list, 5,000 people\n", loads_table(load("big.json"), ["desktop", "phone"]), ""]
     out += ["## Test 2: a 1,000-row table, with each framework's own table component\n", loads_table(load("table.json"), ["desktop", "phone"]), ""]
     out += ["## Test 4: far from the server (300 ms away, 10 Mbps)\n", loads_table(load("far.json"), ["far"]), ""]
@@ -111,7 +127,7 @@ def main():
     fp = load("footprint.json")
     out += ["## Test 7: developer footprint\n",
             table(["Framework", "Install size", "Packages installed", "Lines of code (main app)", "Lines of code (table app)", "Server start", "Build"],
-                  [[NAMES[k], "error" if "error" in v else f"{v['install_mb']:,.0f} MB" + (f" + {v['first_build_download_mb']:.0f} MB on first build" if "first_build_download_mb" in v else ""),
+                  [[NAMES[k], "error" if "error" in v else f"{v['install_mb']:,.0f} MB" + (f" + {v['project_mb']:,.0f} MB in the project" if "project_mb" in v else ""),
                     v.get("packages", ""), v.get("app_lines", ""), v.get("table_app_lines", ""),
                     f"{v['server_start_s']:.1f} s" if "server_start_s" in v else "", f"{v['build_s']:.1f} s" if "build_s" in v else "–"] for k, v in rows(fp)]), ""]
 

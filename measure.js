@@ -10,6 +10,8 @@
 // Every mode also takes: "total" and "hits" (the count shown with no search and for "eng"; 200 and 120
 // by default), "unit" ("people" or "rows"), "table" (true: wait for a table or grid as well), and
 // "enter" (true: press Enter to search; Streamlit and Gradio search on Enter).
+// "shadow" (true: the app draws inside shadow roots, as Panel does: look inside them too), and "box",
+// "totalText" and "hitsText" when an app's own component words the search box or the count differently.
 //
 // "Content" means: the page shows the full count and the search box. "Usable" means: a search typed
 // then works. "Search" means: type "eng" and wait for the right count; the clock starts at the last key.
@@ -17,8 +19,9 @@ const { chromium } = require("playwright");
 const zlib = require("zlib");
 
 const opts = JSON.parse(process.argv[2]);
-const TOTAL = `${opts.total || 200} ${opts.unit || "people"}`;
-const HITS = `${opts.hits || 120} ${opts.unit || "people"}`;
+const TOTAL = opts.totalText || `${opts.total || 200} ${opts.unit || "people"}`;
+const HITS = opts.hitsText || `${opts.hits || 120} ${opts.unit || "people"}`;
+const BOX = opts.box || '[placeholder="Search by name or role"]';
 // The phone and far networks are made by shaper.py when the runner starts one (opts.shaper); the numbers here
 // are then only used for the CPU, and are Chrome's fallback emulation otherwise.
 const PROFILES = {
@@ -27,15 +30,32 @@ const PROFILES = {
   far: { latency: 300, down: 10e6, up: 5e6, cpu: 1 },        // a good connection, far from the server (India to the US)
 };
 
+// Added to every page. text(): what a person can read; find(): an element by selector. For an app that draws inside
+// shadow roots they look inside those too; for every other app they are exactly innerText and querySelector.
+const HELPERS = (shadow) => {
+  const roots = (from) => {
+    const found = [];
+    const walk = (root) => { for (const el of root.querySelectorAll("*")) if (el.shadowRoot) { found.push(el.shadowRoot); walk(el.shadowRoot); } };
+    walk(from);
+    return found;
+  };
+  window.__bench = shadow
+    ? {
+        text: () => roots(document).flatMap((r) => [...r.children].map((c) => (c.tagName === "STYLE" || c.tagName === "LINK" ? "" : c.innerText || ""))).join("\n"),
+        find: (sel) => document.querySelector(sel) || roots(document).map((r) => r.querySelector(sel)).find(Boolean) || null,
+      }
+    : { text: () => (document.body ? document.body.innerText : ""), find: (sel) => document.querySelector(sel) };
+};
+
 // Checks that run in the page: they get their values as arguments, since nothing else crosses over.
-const READY = ([total, table]) =>
-  !!document.body && document.body.innerText.includes(total) &&
-  !!document.querySelector('[placeholder="Search by name or role"]') &&
-  (!table || !!document.querySelector("table, [role=grid], canvas"));
-const SHOWS = (text) => !!document.body && document.body.innerText.includes(text);
+const READY = ([total, table, box]) =>
+  !!document.body && window.__bench.text().includes(total) && !!window.__bench.find(box) &&
+  (!table || !!window.__bench.find("table, [role=grid], [role=treegrid], canvas, .tabulator"));
+const SHOWS = (text) => !!document.body && window.__bench.text().includes(text);
 
 async function newPage(browser, profile) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  await context.addInitScript(HELPERS, !!opts.shadow);
   const page = await context.newPage();
   const cdp = await context.newCDPSession(page);
   await cdp.send("Network.enable");
@@ -55,12 +75,12 @@ async function newPage(browser, profile) {
 
 async function open(page, t0) {
   await page.goto(opts.url, { waitUntil: "commit", timeout: 240000 });
-  await page.waitForFunction(READY, [TOTAL, !!opts.table], { timeout: 240000, polling: 50 });
+  await page.waitForFunction(READY, [TOTAL, !!opts.table, BOX], { timeout: 240000, polling: 50 });
   return Date.now() - t0;
 }
 
 async function search(page, text, expect) {
-  const box = page.locator('[placeholder="Search by name or role"]').first();
+  const box = page.locator(BOX).first();
   await box.click();
   await page.keyboard.press("ControlOrMeta+A");
   if (text) await page.keyboard.type(text);
@@ -74,7 +94,7 @@ async function search(page, text, expect) {
 // watch whether the page reacted: a request or WebSocket message sent, or the count changed. If it did, the
 // app is live: wait, however slow the answer. If nothing happened within 300 ms, type the search again.
 async function firstSearch(page, t0, limit = 240000) {
-  const sel = '[placeholder="Search by name or role"]';
+  const sel = BOX;
   const box = page.locator(sel).first();
   let activity = 0;
   const bump = () => activity++;
@@ -91,8 +111,10 @@ async function firstSearch(page, t0, limit = 240000) {
   let shown = null, since = Date.now();
   try {
     while (Date.now() - t0 < limit) {
-      const s = await page.evaluate(([sel, hits, total]) => ({ ok: document.body.innerText.includes(hits), moved: !document.body.innerText.includes(total),
-                                                               value: (document.querySelector(sel) || {}).value, text: document.body.innerText.length }), [sel, HITS, TOTAL]);
+      const s = await page.evaluate(([sel, hits, total]) => {
+        const text = window.__bench.text();
+        return { ok: text.includes(hits), moved: !text.includes(total), value: (window.__bench.find(sel) || {}).value, text: text.length };
+      }, [sel, HITS, TOTAL]);
       if (s.ok) return Date.now() - t0;
       if (s.text !== shown) { shown = s.text; since = Date.now(); }
       const live = activity > typed.seen || s.moved;
@@ -127,7 +149,9 @@ async function load(browser) {
   const isJs = (b) => /javascript|ecmascript/.test(b.type) || /\.m?js(\?|$)/.test(b.url);
   const isWasm = (b) => /wasm/.test(b.type) || /\.wasm(\?|$)/.test(b.url) || /\.zip(\?|$)/.test(b.url);
   await context.close();
-  return { content_ms: content, usable_ms: usable, failed, requests, raw_bytes: sum("raw"), gzip_bytes: sum("gz"), js_gzip_bytes: sum("gz", isJs), wasm_gzip_bytes: sum("gz", isWasm), ws_bytes: wsBytes };
+  const here = new URL(opts.url).host;
+  const external = [...new Set(bodies.map((b) => { try { return new URL(b.url).host; } catch { return ""; } }).filter((h) => h && h !== here))];
+  return { content_ms: content, usable_ms: usable, failed, external, requests, raw_bytes: sum("raw"), gzip_bytes: sum("gz"), js_gzip_bytes: sum("gz", isJs), wasm_gzip_bytes: sum("gz", isWasm), ws_bytes: wsBytes };
 }
 
 async function interact(browser) {
@@ -136,7 +160,7 @@ async function interact(browser) {
   try {
     await firstSearch(page, Date.now());   // a first search, so every app is running and warmed up the same way
     await search(page, "", TOTAL);
-    const box = page.locator('[placeholder="Search by name or role"]').first();
+    const box = page.locator(BOX).first();
     await box.click();
     await page.keyboard.type("en");
     const t0 = Date.now();

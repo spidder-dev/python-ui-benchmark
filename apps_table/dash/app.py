@@ -1,4 +1,5 @@
-from dash import Dash, Input, Output, dash_table, dcc, html
+import dash_ag_grid as dag
+from dash import Dash, Input, Output, dcc, html
 
 from data import ROWS
 
@@ -7,12 +8,13 @@ app.layout = html.Div([
     html.H1("Team table"),
     dcc.Input(id="q", type="search", placeholder="Search by name or role", value="", debounce=False),
     html.P(id="count"),
-    dash_table.DataTable(id="table", columns=[{"name": c, "id": c} for c in ["name", "role", "team"]],
-                         sort_action="native", page_size=25),
+    # Dash's own DataTable is deprecated; its documentation recommends AG Grid
+    dag.AgGrid(id="table", columnDefs=[{"field": c} for c in ["name", "role", "team"]],
+               dashGridOptions={"pagination": True, "paginationPageSize": 25, "paginationPageSizeSelector": False}),
 ])
 
 
-@app.callback(Output("count", "children"), Output("table", "data"), Input("q", "value"))
+@app.callback(Output("count", "children"), Output("table", "rowData"), Input("q", "value"))
 def search(query):
     q = (query or "").lower()
     found = [r for r in ROWS if q in r["name"].lower() or q in r["role"].lower()]
