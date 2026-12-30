@@ -93,8 +93,8 @@ def main_table(data):
             lines.append([NAMES[k], f"error: {v['error'][:80]}"] + [""] * (len(head) - 2))
             continue
         d, p = v["desktop"], v["phone"]
-        lines.append([NAMES[k], size((med(d, "gzip_bytes") or 0) + (med(d, "ws_bytes") or 0)), ms(med(d, "content_ms")), ms(med(d, "usable_ms")),
-                      ms(med(p, "content_ms")), ms(med(p, "usable_ms")), ms(med(v["search"], "search_ms")), ms(med(v["search_phone"], "search_ms")),
+        lines.append([NAMES[k], size((med(d, "gzip_bytes") or 0) + (med(d, "ws_bytes") or 0)), ms(med(d, "content_ms")), cell(d, "usable_ms", ms),
+                      ms(med(p, "content_ms")), cell(p, "usable_ms", ms), cell(v["search"], "search_ms", ms), cell(v["search_phone"], "search_ms", ms),
                       f"{v['cpu']['server_cpu_ms_per_search']:.1f} ms", f"{v['memory']['mb_per_extra_session']:.2f} MB", f"{v['server_idle_rss_mb']:.0f} MB"])
     return table(head, lines)
 

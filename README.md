@@ -1,4 +1,4 @@
-# Python web UI benchmark: one app, ten frameworks, eight tests
+# Python web UI benchmark: one app, nine frameworks, eight tests
 
 The same small app, a **team directory** (200 people, a search box, a count and the matching
 rows), written the usual way in each framework and measured the same way in the same browser.
@@ -89,10 +89,10 @@ and memory are the app's own server, without nginx.
 
 **How "usable" is detected.** Pages that arrive with their HTML ready (spidder, FastHTML, Reflex's
 production build) can show it before their code has started, and may not hear keys typed that early. So after typing, the
-test watches whether the page reacted: a request or WebSocket message sent, or the count changed.
-If it did, the app is live and the test waits for the answer, however slow. If nothing happened
-within 300 ms, it types the search again. A run whose page stops on a wrong answer for 30 s counts as
-**failed**: medians use the runs that worked, and the report says how many failed.
+test watches whether the app heard the search: a request or WebSocket message with the typed word was sent, or the
+count changed. If so, it waits for the answer, however slow. If nothing happened within 300 ms (plus the app's own
+wait after the last key, see below), it types the search again. A run whose page stops on a wrong answer for 30 s
+counts as **failed**: medians use the runs that worked, and the report says how many failed.
 
 ## Fairness choices
 
@@ -113,10 +113,10 @@ within 300 ms, it types the search again. A run whose page stops on a wrong answ
 - **FastHTML's files come from the same server here.** Its page loads htmx and Pico CSS from a public CDN. The test
   serves the same files itself, so that the CDN's speed on the day doesn't decide the result.
 - **Panel draws inside shadow roots**, which page text leaves out, so for Panel the test looks inside them.
-- **NiceGUI could lose the last keystroke on a slow connection** when we tried it in December. Typing "eng" fast on the far network
-  (300 ms away), it sometimes stopped on the result for "en" ("137 people") and stayed there: in 3 of
-  10 tries outside the benchmark, made with Chrome's network emulation (1 of 5 through the proxy, 2 of 5
-  without it); on the phone network (150 ms) it never did. Failed runs, if any, are in the report.
+- **NiceGUI is typed in once.** It remembers keys typed before its WebSocket is open and sends them then, so typing
+  again would only add to them. Each waiting key has its own 10 ms timer in `nicegui.js`, and sometimes they go out in the
+  wrong order: the page then stays on the answer for "e" or "en". On the far network this happened in 1 of 24
+  tries outside the benchmark, and never when we waited 3 s before typing. Failed runs, if any, are in the report.
 - **Tables page or scroll the way each component does by default**, with a page size of 25 where
   the component asks for one (spidder, Dash, NiceGUI, Panel, and our FastHTML table); Reflex's grid.js table
   paginates by default; Streamlit's, Gradio's and Shiny's tables scroll.
@@ -125,6 +125,12 @@ within 300 ms, it types the search again. A run whose page stops on a wrong answ
   request would be similar; its idle memory would grow with the number of workers.
 - **Reflex runs its production build**, which pre-renders the first HTML, and its server start
   includes the build `reflex run --env prod` does each time.
+- **Everything goes over HTTP/1.1**, without encryption, because browsers use HTTP/2 only with HTTPS. This is slower for
+  apps that load many files, and for spidder + FastAPI's search on slow networks: a newer search cancels the one before it,
+  HTTP/1.1 can only do that by closing the connection, and opening a new one costs one more round trip.
+- **The accessibility test sees each app as its short version is written.** The failed rule "html-has-lang" (the page doesn't
+  say its language) is one setting away in FastHTML (`htmlkw`), Shiny (`lang`), Dash (`index_string`) and NiceGUI
+  (`language`); the others set it by default.
 - **Download sizes are computed from what was received, gzip-compressed**, so servers that don't
   compress (like `http.server`) aren't penalised and those that do aren't favoured.
 - **Everything ran on one machine** (4 CPUs, 16 GB, Linux), server and browsers together, so network

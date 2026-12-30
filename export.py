@@ -1,5 +1,7 @@
-"""Writes results/summary.json for the results page on spidder.in: medians, the quickest and slowest run, versions
-and the machine. Nothing in it is typed by hand.
+"""Writes the two files behind the results page on spidder.in. Nothing in them is typed by hand.
+
+results/summary.json: medians, the quickest and slowest run, versions and the machine.
+results/runs.json: every run of every test in one file, for people who want to check the medians.
 
     BENCH_VENVS=/path/to/venvs CHROMIUM_PATH=/path/to/chrome python3 export.py
 """
@@ -62,7 +64,7 @@ for k in ORDER:
         "footprint": {x: foot[k][x] for x in ("install_mb", "packages", "app_lines", "table_app_lines", "project_mb") if x in foot[k]},
         "crowd": {x: crowd[k][x] for x in ("p50_ms", "p95_ms", "server_cpu_pct_of_one_core")},
     })
-day = max(f.stat().st_mtime for f in (HERE / "results").glob("*.json") if f.name != "summary.json")
+day = max(f.stat().st_mtime for f in (HERE / "results").glob("*.json") if f.name not in ("summary.json", "runs.json"))
 browser = subprocess.run([os.environ["CHROMIUM_PATH"], "--version"], capture_output=True, text=True).stdout.strip()
 summary = {
     "date": datetime.datetime.fromtimestamp(day, datetime.timezone.utc).date().isoformat(), "browser": browser, "python": platform.python_version(),
@@ -71,3 +73,7 @@ summary = {
 }
 (HERE / "results/summary.json").write_text(json.dumps(summary, indent=1) + "\n")
 print("results/summary.json:", len(frameworks), "frameworks,", summary["date"], browser, summary["machine"])
+runs = {"date": summary["date"], "versions": {f["name"]: f["version"] for f in frameworks}, "main": main, "big list": big, "table": table,
+        "far network": far, "seo": seo, "accessibility": a11y, "footprint": foot, "30 users": crowd}
+(HERE / "results/runs.json").write_text(json.dumps(runs) + "\n")
+print("results/runs.json:", (HERE / "results/runs.json").stat().st_size, "bytes")

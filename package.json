@@ -1,7 +1,7 @@
 {
   "name": "python-ui-benchmark",
   "private": true,
-  "description": "Measures one app written in seven Python web UI frameworks",
+  "description": "Measures one app written in nine Python web UI frameworks",
   "license": "MIT",
   "dependencies": {
     "axe-core": "^4.14.1",
