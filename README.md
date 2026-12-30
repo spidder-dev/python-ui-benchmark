@@ -104,8 +104,12 @@ within 300 ms, it types the search again. A run whose page stops on a wrong answ
   `"always_last"` an earlier search could still finish after a later one (an emptied box kept
   showing "0 people"). Gradio apps usually search on Enter (`.submit`), so that is what is measured.
   The clock starts at the last key either way.
-- **spidder's `DataTable` waits a quarter of a second** after the last key before it asks the server, so that it
-  doesn't ask at every letter. That wait is in its search times in the table test.
+- **Some inputs wait for a pause in the typing before they ask the server**, so that they don't ask at every
+  letter. We kept each framework's default, so the wait is in its search times: Shiny's text input 250 ms,
+  Reflex's controlled input 300 ms, and spidder's `DataTable` (the table test only) 250 ms. The others ask at once.
+- **FastHTML's search box has `hx-sync="this:replace"`**, htmx's documented way to let a newer search cancel the one
+  before it. Without it, htmx 4 drops a key typed while two requests wait, and our first run stopped on a wrong
+  answer: that was our app's mistake, not FastHTML's.
 - **FastHTML's files come from the same server here.** Its page loads htmx and Pico CSS from a public CDN. The test
   serves the same files itself, so that the CDN's speed on the day doesn't decide the result.
 - **Panel draws inside shadow roots**, which page text leaves out, so for Panel the test looks inside them.

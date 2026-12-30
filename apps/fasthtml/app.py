@@ -14,9 +14,10 @@ def results(q: str):
 @rt
 def index():
     # htmx's "active search": https://htmx.org/examples/active-search/. Its example waits 500 ms after the last
-    # key; we leave that out, so that each key asks the server at once, as in the other apps.
+    # key; we leave that out, so that each key asks the server at once, as in the other apps. With hx-sync's "replace"
+    # a newer search cancels the one before it, as htmx's documentation shows: by default the last key could be lost.
     box = Input(type="search", name="q", placeholder="Search by name or role",
-                hx_get=search, hx_trigger="input changed", hx_target="#results")
+                hx_get=search, hx_trigger="input changed", hx_sync="this:replace", hx_target="#results")
     return Titled("Team directory", box, Div(*results(""), id="results"))
 
 

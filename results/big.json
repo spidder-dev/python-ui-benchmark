@@ -1,0 +1,120 @@
+{
+ "spidder": {
+  "load_desktop": [
+   {
+    "run": 0,
+    "content_ms": 214,
+    "usable_ms": 337,
+    "failed": null,
+    "external": [],
+    "requests": 3,
+    "raw_bytes": 690108,
+    "gzip_bytes": 45850,
+    "js_gzip_bytes": 23181,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   },
+   {
+    "run": 1,
+    "content_ms": 232,
+    "usable_ms": 358,
+    "failed": null,
+    "external": [],
+    "requests": 3,
+    "raw_bytes": 690108,
+    "gzip_bytes": 45850,
+    "js_gzip_bytes": 23181,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   },
+   {
+    "run": 2,
+    "content_ms": 207,
+    "usable_ms": 303,
+    "failed": null,
+    "external": [],
+    "requests": 3,
+    "raw_bytes": 690108,
+    "gzip_bytes": 45850,
+    "js_gzip_bytes": 23181,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   }
+  ],
+  "search_desktop": [
+   {
+    "run": 0,
+    "search_ms": 21,
+    "failed": null
+   },
+   {
+    "run": 1,
+    "search_ms": 13,
+    "failed": null
+   },
+   {
+    "run": 2,
+    "search_ms": 11,
+    "failed": null
+   }
+  ],
+  "load_phone": [
+   {
+    "run": 0,
+    "content_ms": 1159,
+    "usable_ms": 1994,
+    "failed": null,
+    "external": [],
+    "requests": 3,
+    "raw_bytes": 690108,
+    "gzip_bytes": 45850,
+    "js_gzip_bytes": 23181,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   },
+   {
+    "run": 1,
+    "content_ms": 1047,
+    "usable_ms": 2005,
+    "failed": null,
+    "external": [],
+    "requests": 3,
+    "raw_bytes": 690108,
+    "gzip_bytes": 45850,
+    "js_gzip_bytes": 23181,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   },
+   {
+    "run": 2,
+    "content_ms": 1036,
+    "usable_ms": 2113,
+    "failed": null,
+    "external": [],
+    "requests": 3,
+    "raw_bytes": 690108,
+    "gzip_bytes": 45850,
+    "js_gzip_bytes": 23181,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   }
+  ],
+  "search_phone": [
+   {
+    "run": 0,
+    "search_ms": 130,
+    "failed": null
+   },
+   {
+    "run": 1,
+    "search_ms": 117,
+    "failed": null
+   },
+   {
+    "run": 2,
+    "search_ms": 116,
+    "failed": null
+   }
+  ]
+ }
+}

@@ -19,7 +19,7 @@ def results(q: str, page: int):
 @rt
 def index():
     box = Input(type="search", name="q", placeholder="Search by name or role",
-                hx_get=search, hx_trigger="input changed", hx_target="#results")
+                hx_get=search, hx_trigger="input changed", hx_sync="this:replace", hx_target="#results")
     return Titled("Team table", box, Div(*results("", 0), id="results"))
 
 
