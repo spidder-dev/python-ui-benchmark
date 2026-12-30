@@ -12,8 +12,10 @@ Suites (results/<suite>.json, and a table in results/<suite>.md):
     a11y       test 6: axe-core's WCAG 2.1 A/AA audit
     footprint  test 7: install size, packages, lines of code, start and build time
     crowd      test 8: 30 users searching at once on this one machine
+    reload     test 9: save a change in the app's file, and time until the open page shows it (development mode)
 
-"spidder-prerender" is spidder built with `--prerender` (test 3): name it to include it.
+"spidder-api" is spidder with a FastAPI backend: the data stays on the server and every search asks it (test 3),
+as the server frameworks do. "spidder" holds its data in the page and searches there.
 Every app is measured through the same nginx with gzip on (PROXY=0 measures each server directly), and
 through shaper.py, which makes the phone and far networks slow for every kind of traffic, WebSockets
 included (SHAPER=0 uses Chrome's own emulation instead, which doesn't slow WebSocket messages). The
@@ -44,18 +46,23 @@ SPIDDER = os.environ.get("SPIDDER", "spidder")
 PYODIDE = pathlib.Path(os.environ.get("PYODIDE", VENVS / "pyo/node_modules/pyodide"))
 RUNS = int(os.environ.get("RUNS", "5"))
 SESSIONS = int(os.environ.get("SESSIONS", "20"))
-ALL = ["spidder", "pyodide", "streamlit", "gradio", "dash", "nicegui", "reflex"]
-PORTS = {"spidder": 8501, "spidder-prerender": 8508, "pyodide": 8507, "streamlit": 8500, "gradio": 8502, "dash": 8503, "nicegui": 8504, "reflex": 8505}
+RESULTS = pathlib.Path(os.environ.get("RESULTS", HERE / "results"))   # another folder keeps a second pass apart
+HOT = ["spidder", "fasthtml", "shiny", "dash", "nicegui", "gradio", "reflex", "panel", "streamlit"]   # the reload test
+ALL = ["spidder", "spidder-api", "pyodide", "fasthtml", "shiny", "dash", "nicegui", "gradio", "reflex", "panel", "streamlit"]
+PORTS = {"streamlit": 8500, "spidder": 8501, "gradio": 8502, "dash": 8503, "nicegui": 8504, "reflex": 8505, "pyodide": 8507,
+         "fasthtml": 8509, "panel": 8510, "shiny": 8511, "spidder-api": 8512}
 VARIANTS = {   # variant: (apps folder, data file, unit, wait for a table)
     "base": ("apps", "data.py", "people", False),
     "big": ("apps", "data_big.py", "people", False),
     "table": ("apps_table", "data_table.py", "rows", True),
 }
 ENTER = {"streamlit", "gradio"}   # these two search on Enter (see apps/*/app.py); the rest as you type
-
-
-def source(name):
-    return "spidder" if name == "spidder-prerender" else name
+SHADOW = {"panel"}                # draws its widgets inside shadow roots, so the test must look inside them
+PAUSE = {"shiny": 250, "reflex": 300}   # ms these wait after the last key before they search, by default
+KEEPS = {"nicegui"}   # remembers keys typed before its WebSocket is open and sends them then, so the test types once
+TABLE_VENV = {"dash": "dash-table", "shiny": "shiny-table", "panel": "panel-table"}   # the table test needs dash[ag-grid], and pandas for the others
+CDN = {"fasthtml": "https://cdn.jsdelivr.net/"}   # its page loads htmx and Pico CSS from a CDN: nginx serves the same files
+CDN_FILES = VENVS / "cdn"
 
 
 def expected(variant):
@@ -67,14 +74,22 @@ def expected(variant):
     return {"total": len(rows), "hits": hits, "unit": unit, "table": table}
 
 
+def page_args(name, variant):
+    """What measure.js looks for on this app's page."""
+    a = {**expected(variant), "enter": name in ENTER, "shadow": name in SHADOW, "pause": PAUSE.get(name, 0), "keeps": name in KEEPS}
+    if name == "spidder-api" and variant == "table":   # DataTable brings its own search box and count
+        a.update({"box": '[type="search"]', "totalText": f"of {a['total']:,}", "hitsText": f"of {a['hits']:,}", "pause": 250})
+    return a
+
+
 def workdir(name, variant):
     """A copy of the app with the variant's data as its data.py."""
     folder, data, _, _ = VARIANTS[variant]
-    src = HERE / folder / source(name)
+    src = HERE / folder / name
     dst = WORK / variant / name
     shutil.rmtree(dst, ignore_errors=True)
     shutil.copytree(src, dst, ignore=shutil.ignore_patterns(".web", ".states", "dist", "__pycache__", "reflex.lock", "data.py"))
-    target = dst / "bench" / "data.py" if source(name) == "reflex" else dst / "data.py"
+    target = dst / "bench" / "data.py" if name == "reflex" else dst / "data.py"
     shutil.copy(HERE / "apps" / data, target)
     return dst
 
@@ -83,9 +98,8 @@ def build_static(name, work):
     """Builds a static app; returns (folder to serve, build seconds)."""
     out = work / "dist"
     t = time.time()
-    if source(name) == "spidder":
-        cmd = [SPIDDER, "build", "app.py", "--out-dir", str(out)] + (["--prerender"] if name == "spidder-prerender" else [])
-        subprocess.run(cmd, cwd=work, check=True, capture_output=True)
+    if name.startswith("spidder"):
+        subprocess.run([SPIDDER, "build", "app.py", "--out-dir", str(out)], cwd=work, check=True, capture_output=True)
     else:
         out.mkdir()
         for f in ["index.html", "main.py", "data.py"]:
@@ -95,20 +109,53 @@ def build_static(name, work):
     return out, time.time() - t
 
 
-def py(fw):
-    return str(VENVS / f"venv-{fw}" / "bin" / "python")
+def command(name, work, port, variant):
+    fw = name
 
+    def py(fw):
+        venv = TABLE_VENV.get(fw, fw) if variant == "table" else fw
+        return str(VENVS / f"venv-{venv}" / "bin" / "python")
 
-def command(name, work, port):
-    fw = source(name)
     if fw in ("spidder", "pyodide"):
         out, _ = build_static(name, work)
         return [sys.executable, "-m", "http.server", str(port), "--bind", "127.0.0.1", "-d", str(out)]
+    if fw == "spidder-api":
+        build_static(name, work)
+        return [py(fw), "-m", "uvicorn", "main:app", "--host", "127.0.0.1", "--port", str(port), "--log-level", "warning"]
+    if fw == "panel":
+        return [py(fw), "-m", "panel", "serve", "app.py", "--port", str(port), "--address", "127.0.0.1", "--index", "app", "--allow-websocket-origin", "*"]
+    if fw == "shiny":
+        return [py(fw), "-m", "shiny", "run", "app.py", "--port", str(port)]
     if fw == "streamlit":
         return [py(fw), "-m", "streamlit", "run", "app.py", "--server.port", str(port), "--server.headless", "true", "--browser.gatherUsageStats", "false"]
     if fw == "reflex":
         return [str(VENVS / "venv-reflex/bin/reflex"), "run", "--env", "prod", "--single-port", "--frontend-port", str(port), "--backend-port", str(port)]
     return [py(fw), "app.py"]
+
+
+# Each framework's own development mode, as its documentation gives it. DEV: changes to the app's file; dev_command: the command.
+DEV = {
+    "fasthtml": [("fast_app()", "fast_app(live=True)"), ("reload=False", "reload=True")],
+    "dash": [("debug=False", "debug=True")],
+    "nicegui": [("reload=False", "reload=True")],
+}
+DEV_ENV = {"panel": {"PYTHONPATH": str(VENVS / "dev-extra")}}   # Panel's documentation asks for `watchfiles` with --dev
+
+
+def dev_command(name, work, port):
+    py = str(VENVS / f"venv-{name}" / "bin" / "python")
+    app = work / "app.py"
+    for old, new in DEV.get(name, []):
+        text = app.read_text()
+        assert old in text, (name, old)
+        app.write_text(text.replace(old, new))
+    if name == "spidder":
+        return [SPIDDER, "dev", "app.py", "--port", str(port)]
+    if name == "gradio":
+        return [str(VENVS / "venv-gradio/bin/gradio"), "app.py"]
+    if name == "reflex":
+        return [str(VENVS / "venv-reflex/bin/reflex"), "run", "--frontend-port", str(port), "--backend-port", str(port + 100)]
+    return command(name, work, port, "base") + {"shiny": ["--reload"], "panel": ["--dev"], "streamlit": ["--server.runOnSave", "true"]}.get(name, [])
 
 
 def tree(proc):
@@ -140,7 +187,7 @@ def wait_http(url, timeout=600):
 
 PROXY = os.environ.get("PROXY", "1") != "0"   # every app behind the same gzip proxy (nginx), as in production
 SHAPER = PROXY and os.environ.get("SHAPER", "1") != "0"   # and behind shaper.py, which slows every kind of traffic
-NGINX_CONF = """worker_processes 1;
+NGINX_CONF = ("user root;\n" if os.geteuid() == 0 else "") + """worker_processes 1;
 pid {dir}/nginx.pid;
 error_log {dir}/error.log warn;
 events {{ worker_connections 1024; }}
@@ -154,6 +201,7 @@ http {{
   map $http_upgrade $connection_upgrade {{ default upgrade; '' close; }}
   server {{
     listen 127.0.0.1:{port};
+    {cdn}
     location / {{
       proxy_pass http://127.0.0.1:{upstream};
       proxy_http_version 1.1;
@@ -168,11 +216,17 @@ http {{
 """
 
 
+CDN_CONF = '''location /cdn/ {{ alias {files}/; types {{ text/css css; text/javascript js; }} }}
+    sub_filter '{address}' '/cdn/';
+    sub_filter_once off;'''
 SHAPERS = {}   # app url -> its shaper's control address
 
 
 class Server:
-    def __init__(self, name, variant):
+    def __init__(self, name, variant, dev=False):
+        # in development mode the browser talks to the app itself, as it does on a developer's machine. (nginx stays
+        # for FastHTML, only to serve the files its page loads from a CDN, which this machine can't reach)
+        PROXY, SHAPER = (name in CDN, False) if dev else (globals()["PROXY"], globals()["SHAPER"])
         self.name, self.variant = name, variant
         self.port = PORTS[name]
         self.proxy_port, self.shape_port, self.control_port = self.port + 1000, self.port + 2000, self.port + 3000
@@ -185,11 +239,12 @@ class Server:
             if any(c.laddr.port == port and c.status == psutil.CONN_LISTEN for c in psutil.net_connections("tcp")):
                 raise RuntimeError(f"port {port} is already in use: stop whatever is on it first")
         work = workdir(name, variant)
-        cmd = command(name, work, self.port)   # builds static apps first
-        self.log = open(VENVS / f"server-{variant}-{name}.log", "w")
+        self.app_file = work / "bench/bench.py" if name == "reflex" else work / "app.py"
+        cmd = dev_command(name, work, self.port) if dev else command(name, work, self.port, variant)   # builds static apps first
+        self.log = open(VENVS / f"server-{'dev' if dev else variant}-{name}.log", "w")
         t = time.time()
-        env = self.env()
-        if PROXY and source(name) == "reflex":   # Reflex's documented setup behind a proxy: tell it its public address
+        env = {**self.env(), **(DEV_ENV.get(name, {}) if dev else {})}
+        if PROXY and name == "reflex":   # Reflex's documented setup behind a proxy: tell it its public address
             env["REFLEX_API_URL"] = env["REFLEX_DEPLOY_URL"] = self.url.rstrip("/")
         self.proc = subprocess.Popen(cmd, cwd=work, stdout=self.log, stderr=subprocess.STDOUT, start_new_session=True, env=env)
         wait_http(self.app_url)
@@ -200,7 +255,8 @@ class Server:
             d = VENVS / f"nginx-{self.proxy_port}"
             shutil.rmtree(d, ignore_errors=True)
             d.mkdir(parents=True)
-            (d / "nginx.conf").write_text(NGINX_CONF.format(dir=d, port=self.proxy_port, upstream=self.port))
+            (d / "nginx.conf").write_text(NGINX_CONF.format(dir=d, port=self.proxy_port, upstream=self.port,
+                                                                        cdn=CDN_CONF.format(files=CDN_FILES, address=CDN[name]) if name in CDN else ""))
             self.nginx = subprocess.Popen(["nginx", "-c", str(d / "nginx.conf"), "-g", "daemon off;"], stdout=self.log,
                                           stderr=subprocess.STDOUT, start_new_session=True)
             wait_http(self.proxy_url, timeout=30)
@@ -260,12 +316,10 @@ def watch(args, server, marks):
     return seen, result
 
 
-def suite_main(name, base):
-    with_server = Server(name, "base")
-    s = with_server
+def suite_main(name):
+    s = Server(name, "base")
     try:
-        enter = source(name) in ENTER
-        a = {**base, "url": s.url, "enter": enter}
+        a = {**page_args(name, "base"), "url": s.url}
         measure({**a, "mode": "load", "runs": 1})   # warm-up
         r = {
             "desktop": measure({**a, "mode": "load", "runs": RUNS, "profile": "desktop"}),
@@ -284,10 +338,9 @@ def suite_main(name, base):
 
 
 def suite_loads(name, variant, profiles, runs):
-    base = expected(variant)
     s = Server(name, variant)
     try:
-        a = {**base, "url": s.url, "enter": source(name) in ENTER}
+        a = {**page_args(name, variant), "url": s.url}
         measure({**a, "mode": "load", "runs": 1, "profile": "desktop"})   # warm-up
         r = {}
         for p in profiles:
@@ -312,7 +365,7 @@ def suite_seo(name):
 def suite_a11y(name):
     s = Server(name, "base")
     try:
-        v = measure({**expected("base"), "url": s.url, "mode": "axe"})[0]["violations"]
+        v = measure({**page_args(name, "base"), "url": s.url, "mode": "axe"})[0]["violations"]
         by = {}
         for x in v:
             by[x["impact"]] = by.get(x["impact"], 0) + x["nodes"]
@@ -324,11 +377,21 @@ def suite_a11y(name):
 def suite_crowd(name):
     s = Server(name, "base")
     try:
-        a = {**expected("base"), "url": s.url, "enter": source(name) in ENTER, "mode": "crowd", "n": 30, "k": 10}
+        a = {**page_args(name, "base"), "url": s.url, "mode": "crowd", "n": 30, "k": 10}
         seen, result = watch(a, s, {"START": 0, "DONE": 0})
         cpu_s = seen["DONE"][1] - seen["START"][1]
         wall = seen["DONE"][2] - seen["START"][2]
         return {**result, "server_cpu_s": round(cpu_s, 2), "server_cpu_pct_of_one_core": round(100 * cpu_s / wall, 1)}
+    finally:
+        s.stop()
+
+
+def suite_reload(name):
+    if name in ("spidder-api", "pyodide"):
+        raise RuntimeError("no development mode of its own")
+    s = Server(name, "base", dev=True)
+    try:
+        return measure({**page_args(name, "base"), "url": s.url, "mode": "reload", "runs": int(os.environ.get("SAVES", "5")), "file": str(s.app_file)})
     finally:
         s.stop()
 
@@ -342,11 +405,11 @@ def loc(path):
 
 
 def du(path):
-    return sum(f.stat().st_size for f in pathlib.Path(path).rglob("*") if f.is_file() and not f.is_symlink()) / 2**20
+    return sum(f.stat().st_size for f in pathlib.Path(path).rglob("*") if f.is_file() and not f.is_symlink()) / 1e6
 
 
 def suite_footprint(name):
-    fw = source(name)
+    fw = name
     r = {"app_lines": loc(HERE / "apps" / fw), "table_app_lines": loc(HERE / "apps_table" / fw)}
     if fw == "pyodide":
         r.update({"install_mb": round(du(PYODIDE), 1), "packages": 1})
@@ -355,21 +418,21 @@ def suite_footprint(name):
         listed = subprocess.run(["uv", "pip", "list", "--python", str(venv / "bin/python"), "--format", "json"], capture_output=True, text=True)
         pkgs = [p["name"] for p in json.loads(listed.stdout) if p["name"].lower() not in ("psutil", "pip")]
         r.update({"install_mb": round(du(venv), 1), "packages": len(pkgs)})
-    if fw == "spidder":   # the first `spidder build` downloads Tailwind's standalone program and caches it
-        r["first_build_download_mb"] = round(du(pathlib.Path.home() / ".cache" / "spidder"), 1)
     s = Server(name, "base")
     try:
         r["server_start_s"] = round(s.start_s, 2)
+        if fw == "reflex":   # its first run downloads React and the rest of its JavaScript into the project
+            r["project_mb"] = round(du(WORK / "base" / name / ".web"), 1)
     finally:
         s.stop()
-    if fw in ("spidder", "pyodide"):
+    if fw in ("spidder", "spidder-api", "pyodide"):
         _, secs = build_static(name, workdir(name, "base"))
         r["build_s"] = round(secs, 2)
     return r
 
 
 SUITES = {
-    "main": lambda n: suite_main(n, expected("base")),
+    "main": suite_main,
     "big": lambda n: suite_loads(n, "big", ["desktop", "phone"], 3),
     "table": lambda n: suite_loads(n, "table", ["desktop", "phone"], 3),
     "far": lambda n: suite_loads(n, "base", ["far"], 3),
@@ -377,6 +440,7 @@ SUITES = {
     "a11y": suite_a11y,
     "footprint": suite_footprint,
     "crowd": suite_crowd,
+    "reload": suite_reload,
 }
 
 
@@ -386,9 +450,9 @@ if __name__ == "__main__":
     ap.add_argument("names", nargs="*")
     args = ap.parse_args()
     for suite in args.suite:
-        path = HERE / "results" / ("results.json" if suite == "main" else f"{suite}.json")
+        path = RESULTS / ("results.json" if suite == "main" else f"{suite}.json")
         results = json.loads(path.read_text()) if path.exists() else {}
-        for name in args.names or ALL:
+        for name in args.names or (HOT if suite == "reload" else ALL):
             print(f"== {suite} {name}", flush=True)
             try:
                 results[name] = SUITES[suite](name)

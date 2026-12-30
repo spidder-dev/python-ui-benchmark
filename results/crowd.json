@@ -2,81 +2,111 @@
  "spidder": {
   "users": 30,
   "changes": 600,
-  "wall_ms": 5384,
-  "p50_ms": 245,
-  "p95_ms": 453,
-  "max_ms": 672,
+  "wall_ms": 3782,
+  "p50_ms": 177,
+  "p95_ms": 266,
+  "max_ms": 323,
   "server_cpu_s": 0.0,
   "server_cpu_pct_of_one_core": 0.0
  },
- "spidder-prerender": {
+ "spidder-api": {
   "users": 30,
   "changes": 600,
-  "wall_ms": 5883,
-  "p50_ms": 269,
-  "p95_ms": 482,
-  "max_ms": 738,
-  "server_cpu_s": 0.0,
-  "server_cpu_pct_of_one_core": 0.0
+  "wall_ms": 5549,
+  "p50_ms": 258,
+  "p95_ms": 377,
+  "max_ms": 463,
+  "server_cpu_s": 1.06,
+  "server_cpu_pct_of_one_core": 19.1
  },
  "pyodide": {
   "users": 30,
   "changes": 600,
-  "wall_ms": 10009,
-  "p50_ms": 457,
-  "p95_ms": 823,
-  "max_ms": 1020,
+  "wall_ms": 6238,
+  "p50_ms": 284,
+  "p95_ms": 536,
+  "max_ms": 645,
   "server_cpu_s": 0.0,
   "server_cpu_pct_of_one_core": 0.0
  },
- "streamlit": {
+ "fasthtml": {
   "users": 30,
   "changes": 600,
-  "wall_ms": 36069,
-  "p50_ms": 1810,
-  "p95_ms": 2559,
-  "max_ms": 3015,
-  "server_cpu_s": 22.79,
-  "server_cpu_pct_of_one_core": 63.2
+  "wall_ms": 8387,
+  "p50_ms": 409,
+  "p95_ms": 551,
+  "max_ms": 783,
+  "server_cpu_s": 6.15,
+  "server_cpu_pct_of_one_core": 73.3
  },
- "gradio": {
+ "shiny": {
   "users": 30,
   "changes": 600,
-  "wall_ms": 22568,
-  "p50_ms": 1059,
-  "p95_ms": 1590,
-  "max_ms": 1932,
-  "server_cpu_s": 6.7,
-  "server_cpu_pct_of_one_core": 29.7
+  "wall_ms": 9716,
+  "p50_ms": 449,
+  "p95_ms": 614,
+  "max_ms": 681,
+  "server_cpu_s": 5.12,
+  "server_cpu_pct_of_one_core": 52.7
  },
  "dash": {
   "users": 30,
   "changes": 600,
-  "wall_ms": 18911,
-  "p50_ms": 858,
-  "p95_ms": 1726,
-  "max_ms": 2605,
-  "server_cpu_s": 4.65,
-  "server_cpu_pct_of_one_core": 24.6
+  "wall_ms": 13129,
+  "p50_ms": 613,
+  "p95_ms": 1028,
+  "max_ms": 1337,
+  "server_cpu_s": 3.46,
+  "server_cpu_pct_of_one_core": 26.4
  },
  "nicegui": {
   "users": 30,
   "changes": 600,
-  "wall_ms": 12103,
-  "p50_ms": 496,
-  "p95_ms": 1197,
-  "max_ms": 2254,
-  "server_cpu_s": 4.77,
-  "server_cpu_pct_of_one_core": 39.4
+  "wall_ms": 8532,
+  "p50_ms": 365,
+  "p95_ms": 746,
+  "max_ms": 1410,
+  "server_cpu_s": 3.85,
+  "server_cpu_pct_of_one_core": 45.1
+ },
+ "gradio": {
+  "users": 30,
+  "changes": 600,
+  "wall_ms": 14329,
+  "p50_ms": 663,
+  "p95_ms": 1142,
+  "max_ms": 1521,
+  "server_cpu_s": 4.19,
+  "server_cpu_pct_of_one_core": 29.2
  },
  "reflex": {
   "users": 30,
   "changes": 600,
-  "wall_ms": 11114,
-  "p50_ms": 501,
-  "p95_ms": 815,
-  "max_ms": 1323,
-  "server_cpu_s": 0.99,
-  "server_cpu_pct_of_one_core": 8.9
+  "wall_ms": 8771,
+  "p50_ms": 411,
+  "p95_ms": 556,
+  "max_ms": 650,
+  "server_cpu_s": 0.64,
+  "server_cpu_pct_of_one_core": 7.3
+ },
+ "panel": {
+  "users": 30,
+  "changes": 600,
+  "wall_ms": 11332,
+  "p50_ms": 466,
+  "p95_ms": 1018,
+  "max_ms": 1245,
+  "server_cpu_s": 10.44,
+  "server_cpu_pct_of_one_core": 92.1
+ },
+ "streamlit": {
+  "users": 30,
+  "changes": 600,
+  "wall_ms": 21793,
+  "p50_ms": 1113,
+  "p95_ms": 1402,
+  "max_ms": 1618,
+  "server_cpu_s": 12.72,
+  "server_cpu_pct_of_one_core": 58.4
  }
 }

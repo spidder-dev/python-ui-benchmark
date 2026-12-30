@@ -1,54 +1,83 @@
 {
  "spidder": {
-  "app_lines": 18,
-  "table_app_lines": 19,
-  "install_mb": 17.2,
+  "app_lines": 16,
+  "table_app_lines": 17,
+  "install_mb": 14.2,
   "packages": 2,
-  "first_build_download_mb": 103.9,
   "server_start_s": 0.21,
-  "build_s": 0.17
+  "build_s": 0.64
  },
- "streamlit": {
-  "app_lines": 8,
-  "table_app_lines": 8,
-  "install_mb": 396.2,
-  "packages": 34,
-  "server_start_s": 0.53
+ "spidder-api": {
+  "app_lines": 25,
+  "table_app_lines": 16,
+  "install_mb": 29.6,
+  "packages": 16,
+  "server_start_s": 0.41,
+  "build_s": 0.67
  },
  "pyodide": {
   "app_lines": 33,
   "table_app_lines": 31,
-  "install_mb": 13.2,
+  "install_mb": 13.9,
   "packages": 1,
-  "server_start_s": 0.21,
-  "build_s": 0.0
+  "server_start_s": 0.2,
+  "build_s": 0.01
  },
- "gradio": {
-  "app_lines": 14,
-  "table_app_lines": 15,
-  "install_mb": 257.4,
-  "packages": 53,
-  "server_start_s": 1.81
+ "fasthtml": {
+  "app_lines": 16,
+  "table_app_lines": 20,
+  "install_mb": 33.3,
+  "packages": 25,
+  "server_start_s": 0.22
+ },
+ "shiny": {
+  "app_lines": 9,
+  "table_app_lines": 17,
+  "install_mb": 47.0,
+  "packages": 31,
+  "server_start_s": 0.4
  },
  "dash": {
   "app_lines": 16,
-  "table_app_lines": 17,
-  "install_mb": 101.2,
+  "table_app_lines": 18,
+  "install_mb": 105.6,
   "packages": 29,
   "server_start_s": 0.41
  },
  "nicegui": {
   "app_lines": 17,
   "table_app_lines": 16,
-  "install_mb": 83.7,
+  "install_mb": 87.3,
   "packages": 49,
-  "server_start_s": 0.64
+  "server_start_s": 0.43
+ },
+ "gradio": {
+  "app_lines": 14,
+  "table_app_lines": 15,
+  "install_mb": 274.9,
+  "packages": 53,
+  "server_start_s": 1.4
  },
  "reflex": {
   "app_lines": 27,
   "table_app_lines": 25,
-  "install_mb": 55.5,
+  "install_mb": 59.7,
   "packages": 41,
-  "server_start_s": 3.23
+  "server_start_s": 3.23,
+  "project_mb": 118.5
+ },
+ "panel": {
+  "app_lines": 9,
+  "table_app_lines": 12,
+  "install_mb": 213.1,
+  "packages": 27,
+  "server_start_s": 0.87
+ },
+ "streamlit": {
+  "app_lines": 8,
+  "table_app_lines": 8,
+  "install_mb": 420.1,
+  "packages": 34,
+  "server_start_s": 0.47
  }
 }

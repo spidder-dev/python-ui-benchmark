@@ -1,0 +1,786 @@
+{
+ "spidder": {
+  "load_desktop": [
+   {
+    "run": 0,
+    "content_ms": 78,
+    "usable_ms": 189,
+    "failed": null,
+    "requests": 3,
+    "raw_bytes": 145139,
+    "gzip_bytes": 25083,
+    "js_gzip_bytes": 19208,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   },
+   {
+    "run": 1,
+    "content_ms": 70,
+    "usable_ms": 153,
+    "failed": null,
+    "requests": 3,
+    "raw_bytes": 145139,
+    "gzip_bytes": 25083,
+    "js_gzip_bytes": 19208,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   },
+   {
+    "run": 2,
+    "content_ms": 73,
+    "usable_ms": 140,
+    "failed": null,
+    "requests": 3,
+    "raw_bytes": 145139,
+    "gzip_bytes": 25083,
+    "js_gzip_bytes": 19208,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   }
+  ],
+  "search_desktop": [
+   {
+    "run": 0,
+    "search_ms": 13,
+    "failed": null
+   },
+   {
+    "run": 1,
+    "search_ms": 8,
+    "failed": null
+   },
+   {
+    "run": 2,
+    "search_ms": 8,
+    "failed": null
+   }
+  ],
+  "load_phone": [
+   {
+    "run": 0,
+    "content_ms": 1057,
+    "usable_ms": 1421,
+    "failed": null,
+    "requests": 3,
+    "raw_bytes": 145139,
+    "gzip_bytes": 25083,
+    "js_gzip_bytes": 19208,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   },
+   {
+    "run": 1,
+    "content_ms": 920,
+    "usable_ms": 1218,
+    "failed": null,
+    "requests": 3,
+    "raw_bytes": 145139,
+    "gzip_bytes": 25083,
+    "js_gzip_bytes": 19208,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   },
+   {
+    "run": 2,
+    "content_ms": 953,
+    "usable_ms": 1249,
+    "failed": null,
+    "requests": 3,
+    "raw_bytes": 145139,
+    "gzip_bytes": 25083,
+    "js_gzip_bytes": 19208,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   }
+  ],
+  "search_phone": [
+   {
+    "run": 0,
+    "search_ms": 92,
+    "failed": null
+   },
+   {
+    "run": 1,
+    "search_ms": 51,
+    "failed": null
+   },
+   {
+    "run": 2,
+    "search_ms": 81,
+    "failed": null
+   }
+  ]
+ },
+ "streamlit": {
+  "load_desktop": [
+   {
+    "run": 0,
+    "content_ms": 742,
+    "usable_ms": 1027,
+    "failed": null,
+    "requests": 58,
+    "raw_bytes": 4598215,
+    "gzip_bytes": 1429624,
+    "js_gzip_bytes": 873453,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 103489
+   },
+   {
+    "run": 1,
+    "content_ms": 886,
+    "usable_ms": 1112,
+    "failed": null,
+    "requests": 58,
+    "raw_bytes": 4598215,
+    "gzip_bytes": 1429624,
+    "js_gzip_bytes": 873453,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 64703
+   },
+   {
+    "run": 2,
+    "content_ms": 785,
+    "usable_ms": 957,
+    "failed": null,
+    "requests": 58,
+    "raw_bytes": 4598215,
+    "gzip_bytes": 1429624,
+    "js_gzip_bytes": 873453,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 64703
+   }
+  ],
+  "search_desktop": [
+   {
+    "run": 0,
+    "search_ms": 78,
+    "failed": null
+   },
+   {
+    "run": 1,
+    "search_ms": 178,
+    "failed": null
+   },
+   {
+    "run": 2,
+    "search_ms": 164,
+    "failed": null
+   }
+  ],
+  "load_phone": [
+   {
+    "run": 0,
+    "content_ms": 10698,
+    "usable_ms": 12129,
+    "failed": null,
+    "requests": 58,
+    "raw_bytes": 4598215,
+    "gzip_bytes": 1429624,
+    "js_gzip_bytes": 873453,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 103489
+   },
+   {
+    "run": 1,
+    "content_ms": 10418,
+    "usable_ms": 11188,
+    "failed": null,
+    "requests": 58,
+    "raw_bytes": 4598215,
+    "gzip_bytes": 1429624,
+    "js_gzip_bytes": 873453,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 64703
+   },
+   {
+    "run": 2,
+    "content_ms": 11017,
+    "usable_ms": 11941,
+    "failed": null,
+    "requests": 58,
+    "raw_bytes": 4598215,
+    "gzip_bytes": 1429624,
+    "js_gzip_bytes": 873453,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 64703
+   }
+  ],
+  "search_phone": [
+   {
+    "run": 0,
+    "search_ms": 259,
+    "failed": null
+   },
+   {
+    "run": 1,
+    "search_ms": 388,
+    "failed": null
+   },
+   {
+    "run": 2,
+    "search_ms": 333,
+    "failed": null
+   }
+  ]
+ },
+ "pyodide": {
+  "load_desktop": [
+   {
+    "run": 0,
+    "content_ms": 3562,
+    "usable_ms": 3632,
+    "failed": null,
+    "requests": 8,
+    "raw_bytes": 13612719,
+    "gzip_bytes": 6405538,
+    "js_gzip_bytes": 268687,
+    "wasm_gzip_bytes": 6104479,
+    "ws_bytes": 0
+   },
+   {
+    "run": 1,
+    "content_ms": 3739,
+    "usable_ms": 3821,
+    "failed": null,
+    "requests": 8,
+    "raw_bytes": 13612719,
+    "gzip_bytes": 6405538,
+    "js_gzip_bytes": 268687,
+    "wasm_gzip_bytes": 6104479,
+    "ws_bytes": 0
+   },
+   {
+    "run": 2,
+    "content_ms": 3544,
+    "usable_ms": 3645,
+    "failed": null,
+    "requests": 8,
+    "raw_bytes": 13612719,
+    "gzip_bytes": 6405538,
+    "js_gzip_bytes": 268687,
+    "wasm_gzip_bytes": 6104479,
+    "ws_bytes": 0
+   }
+  ],
+  "search_desktop": [
+   {
+    "run": 0,
+    "search_ms": 9,
+    "failed": null
+   },
+   {
+    "run": 1,
+    "search_ms": 7,
+    "failed": null
+   },
+   {
+    "run": 2,
+    "search_ms": 6,
+    "failed": null
+   }
+  ],
+  "load_phone": [
+   {
+    "run": 0,
+    "content_ms": 44727,
+    "usable_ms": 45036,
+    "failed": null,
+    "requests": 8,
+    "raw_bytes": 13612719,
+    "gzip_bytes": 6405538,
+    "js_gzip_bytes": 268687,
+    "wasm_gzip_bytes": 6104479,
+    "ws_bytes": 0
+   },
+   {
+    "run": 1,
+    "content_ms": 48851,
+    "usable_ms": 49108,
+    "failed": null,
+    "requests": 8,
+    "raw_bytes": 13612719,
+    "gzip_bytes": 6405538,
+    "js_gzip_bytes": 268687,
+    "wasm_gzip_bytes": 6104479,
+    "ws_bytes": 0
+   },
+   {
+    "run": 2,
+    "content_ms": 46784,
+    "usable_ms": 47099,
+    "failed": null,
+    "requests": 8,
+    "raw_bytes": 13612719,
+    "gzip_bytes": 6405538,
+    "js_gzip_bytes": 268687,
+    "wasm_gzip_bytes": 6104479,
+    "ws_bytes": 0
+   }
+  ],
+  "search_phone": [
+   {
+    "run": 0,
+    "search_ms": 28,
+    "failed": null
+   },
+   {
+    "run": 1,
+    "search_ms": 45,
+    "failed": null
+   },
+   {
+    "run": 2,
+    "search_ms": 32,
+    "failed": null
+   }
+  ]
+ },
+ "gradio": {
+  "load_desktop": [
+   {
+    "run": 0,
+    "content_ms": 417,
+    "usable_ms": 646,
+    "failed": null,
+    "requests": 55,
+    "raw_bytes": 1005441,
+    "gzip_bytes": 412340,
+    "js_gzip_bytes": 226036,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   },
+   {
+    "run": 1,
+    "content_ms": 397,
+    "usable_ms": 636,
+    "failed": null,
+    "requests": 55,
+    "raw_bytes": 1005441,
+    "gzip_bytes": 412340,
+    "js_gzip_bytes": 226036,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   },
+   {
+    "run": 2,
+    "content_ms": 430,
+    "usable_ms": 613,
+    "failed": null,
+    "requests": 55,
+    "raw_bytes": 1035727,
+    "gzip_bytes": 415907,
+    "js_gzip_bytes": 226036,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   }
+  ],
+  "search_desktop": [
+   {
+    "run": 0,
+    "search_ms": 124,
+    "failed": null
+   },
+   {
+    "run": 1,
+    "search_ms": 136,
+    "failed": null
+   },
+   {
+    "run": 2,
+    "search_ms": 120,
+    "failed": null
+   }
+  ],
+  "load_phone": [
+   {
+    "run": 0,
+    "content_ms": 4781,
+    "usable_ms": 5994,
+    "failed": null,
+    "requests": 55,
+    "raw_bytes": 1005441,
+    "gzip_bytes": 412340,
+    "js_gzip_bytes": 226036,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   },
+   {
+    "run": 1,
+    "content_ms": 5038,
+    "usable_ms": 6862,
+    "failed": null,
+    "requests": 55,
+    "raw_bytes": 1005441,
+    "gzip_bytes": 412340,
+    "js_gzip_bytes": 226036,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   },
+   {
+    "run": 2,
+    "content_ms": 4263,
+    "usable_ms": 5708,
+    "failed": null,
+    "requests": 55,
+    "raw_bytes": 1005441,
+    "gzip_bytes": 412340,
+    "js_gzip_bytes": 226036,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   }
+  ],
+  "search_phone": [
+   {
+    "run": 0,
+    "search_ms": 1250,
+    "failed": null
+   },
+   {
+    "run": 1,
+    "search_ms": 973,
+    "failed": null
+   },
+   {
+    "run": 2,
+    "search_ms": 916,
+    "failed": null
+   }
+  ]
+ },
+ "dash": {
+  "load_desktop": [
+   {
+    "run": 0,
+    "content_ms": 350,
+    "usable_ms": 512,
+    "failed": null,
+    "requests": 18,
+    "raw_bytes": 1953772,
+    "gzip_bytes": 420838,
+    "js_gzip_bytes": 404210,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   },
+   {
+    "run": 1,
+    "content_ms": 353,
+    "usable_ms": 509,
+    "failed": null,
+    "requests": 17,
+    "raw_bytes": 1887351,
+    "gzip_bytes": 415424,
+    "js_gzip_bytes": 404210,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   },
+   {
+    "run": 2,
+    "content_ms": 408,
+    "usable_ms": 551,
+    "failed": null,
+    "requests": 19,
+    "raw_bytes": 2001980,
+    "gzip_bytes": 424770,
+    "js_gzip_bytes": 404210,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   }
+  ],
+  "search_desktop": [
+   {
+    "run": 0,
+    "search_ms": 21,
+    "failed": null
+   },
+   {
+    "run": 1,
+    "search_ms": 36,
+    "failed": null
+   },
+   {
+    "run": 2,
+    "search_ms": 35,
+    "failed": null
+   }
+  ],
+  "load_phone": [
+   {
+    "run": 0,
+    "content_ms": 3714,
+    "usable_ms": 4227,
+    "failed": null,
+    "requests": 18,
+    "raw_bytes": 1935559,
+    "gzip_bytes": 419358,
+    "js_gzip_bytes": 404210,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   },
+   {
+    "run": 1,
+    "content_ms": 3606,
+    "usable_ms": 4127,
+    "failed": null,
+    "requests": 17,
+    "raw_bytes": 1887351,
+    "gzip_bytes": 415423,
+    "js_gzip_bytes": 404210,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   },
+   {
+    "run": 2,
+    "content_ms": 3512,
+    "usable_ms": 4151,
+    "failed": null,
+    "requests": 17,
+    "raw_bytes": 1887351,
+    "gzip_bytes": 415421,
+    "js_gzip_bytes": 404210,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   }
+  ],
+  "search_phone": [
+   {
+    "run": 0,
+    "search_ms": 316,
+    "failed": null
+   },
+   {
+    "run": 1,
+    "search_ms": 300,
+    "failed": null
+   },
+   {
+    "run": 2,
+    "search_ms": 274,
+    "failed": null
+   }
+  ]
+ },
+ "nicegui": {
+  "load_desktop": [
+   {
+    "run": 0,
+    "content_ms": 375,
+    "usable_ms": 543,
+    "failed": null,
+    "requests": 17,
+    "raw_bytes": 1731586,
+    "gzip_bytes": 581754,
+    "js_gzip_bytes": 361468,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 229154
+   },
+   {
+    "run": 1,
+    "content_ms": 311,
+    "usable_ms": 493,
+    "failed": null,
+    "requests": 17,
+    "raw_bytes": 1731586,
+    "gzip_bytes": 581754,
+    "js_gzip_bytes": 361468,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 229154
+   },
+   {
+    "run": 2,
+    "content_ms": 357,
+    "usable_ms": 527,
+    "failed": null,
+    "requests": 17,
+    "raw_bytes": 1731586,
+    "gzip_bytes": 581754,
+    "js_gzip_bytes": 361468,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 229154
+   }
+  ],
+  "search_desktop": [
+   {
+    "run": 0,
+    "search_ms": 26,
+    "failed": null
+   },
+   {
+    "run": 1,
+    "search_ms": 23,
+    "failed": null
+   },
+   {
+    "run": 2,
+    "search_ms": 33,
+    "failed": null
+   }
+  ],
+  "load_phone": [
+   {
+    "run": 0,
+    "content_ms": 3432,
+    "usable_ms": 4615,
+    "failed": null,
+    "requests": 17,
+    "raw_bytes": 1731586,
+    "gzip_bytes": 581754,
+    "js_gzip_bytes": 361468,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 250410
+   },
+   {
+    "run": 1,
+    "content_ms": 3293,
+    "usable_ms": 4421,
+    "failed": null,
+    "requests": 17,
+    "raw_bytes": 1731586,
+    "gzip_bytes": 581755,
+    "js_gzip_bytes": 361468,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 207514
+   },
+   {
+    "run": 2,
+    "content_ms": 3469,
+    "usable_ms": 4736,
+    "failed": null,
+    "requests": 17,
+    "raw_bytes": 1731586,
+    "gzip_bytes": 581754,
+    "js_gzip_bytes": 361468,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 317288
+   }
+  ],
+  "search_phone": [
+   {
+    "run": 0,
+    "search_ms": 245,
+    "failed": null
+   },
+   {
+    "run": 1,
+    "search_ms": 253,
+    "failed": null
+   },
+   {
+    "run": 2,
+    "search_ms": 253,
+    "failed": null
+   }
+  ]
+ },
+ "reflex": {
+  "load_desktop": [
+   {
+    "run": 0,
+    "content_ms": 179,
+    "usable_ms": 592,
+    "failed": null,
+    "requests": 14,
+    "raw_bytes": 1654693,
+    "gzip_bytes": 370606,
+    "js_gzip_bytes": 280914,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 32216
+   },
+   {
+    "run": 1,
+    "content_ms": 154,
+    "usable_ms": 571,
+    "failed": null,
+    "requests": 14,
+    "raw_bytes": 1654693,
+    "gzip_bytes": 370604,
+    "js_gzip_bytes": 280914,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 32216
+   },
+   {
+    "run": 2,
+    "content_ms": 194,
+    "usable_ms": 623,
+    "failed": null,
+    "requests": 14,
+    "raw_bytes": 1654693,
+    "gzip_bytes": 370604,
+    "js_gzip_bytes": 280914,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 32216
+   }
+  ],
+  "search_desktop": [
+   {
+    "run": 0,
+    "search_ms": 325,
+    "failed": null
+   },
+   {
+    "run": 1,
+    "search_ms": 324,
+    "failed": null
+   },
+   {
+    "run": 2,
+    "search_ms": 315,
+    "failed": null
+   }
+  ],
+  "load_phone": [
+   {
+    "run": 0,
+    "content_ms": 2830,
+    "usable_ms": 4105,
+    "failed": null,
+    "requests": 14,
+    "raw_bytes": 1654693,
+    "gzip_bytes": 370605,
+    "js_gzip_bytes": 280914,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 32216
+   },
+   {
+    "run": 1,
+    "content_ms": 2859,
+    "usable_ms": 3982,
+    "failed": null,
+    "requests": 14,
+    "raw_bytes": 1654693,
+    "gzip_bytes": 370604,
+    "js_gzip_bytes": 280914,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 32216
+   },
+   {
+    "run": 2,
+    "content_ms": 2988,
+    "usable_ms": 4209,
+    "failed": null,
+    "requests": 14,
+    "raw_bytes": 1654693,
+    "gzip_bytes": 370605,
+    "js_gzip_bytes": 280914,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 32216
+   }
+  ],
+  "search_phone": [
+   {
+    "run": 0,
+    "search_ms": 652,
+    "failed": null
+   },
+   {
+    "run": 1,
+    "search_ms": 646,
+    "failed": null
+   },
+   {
+    "run": 2,
+    "search_ms": 688,
+    "failed": null
+   }
+  ]
+ }
+}

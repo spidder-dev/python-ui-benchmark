@@ -1,0 +1,73 @@
+{
+ "spidder": {
+  "rules_failed": 0,
+  "elements_by_impact": {},
+  "violations": []
+ },
+ "streamlit": {
+  "rules_failed": 1,
+  "elements_by_impact": {
+   "serious": 1
+  },
+  "violations": [
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 1,
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+   }
+  ]
+ },
+ "pyodide": {
+  "rules_failed": 0,
+  "elements_by_impact": {},
+  "violations": []
+ },
+ "gradio": {
+  "rules_failed": 1,
+  "elements_by_impact": {
+   "serious": 3
+  },
+  "violations": [
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 3,
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+   }
+  ]
+ },
+ "dash": {
+  "rules_failed": 1,
+  "elements_by_impact": {
+   "serious": 1
+  },
+  "violations": [
+   {
+    "id": "html-has-lang",
+    "impact": "serious",
+    "nodes": 1,
+    "help": "<html> element must have a lang attribute"
+   }
+  ]
+ },
+ "nicegui": {
+  "rules_failed": 1,
+  "elements_by_impact": {
+   "serious": 1
+  },
+  "violations": [
+   {
+    "id": "html-has-lang",
+    "impact": "serious",
+    "nodes": 1,
+    "help": "<html> element must have a lang attribute"
+   }
+  ]
+ },
+ "reflex": {
+  "rules_failed": 0,
+  "elements_by_impact": {},
+  "violations": []
+ }
+}

@@ -1,0 +1,458 @@
+{
+ "spidder-prerender": {
+  "load_far": [
+   {
+    "run": 0,
+    "content_ms": 660,
+    "usable_ms": 1370,
+    "failed": null,
+    "requests": 3,
+    "raw_bytes": 50981,
+    "gzip_bytes": 10047,
+    "js_gzip_bytes": 6330,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   },
+   {
+    "run": 1,
+    "content_ms": 646,
+    "usable_ms": 1380,
+    "failed": null,
+    "requests": 3,
+    "raw_bytes": 50981,
+    "gzip_bytes": 10047,
+    "js_gzip_bytes": 6330,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   },
+   {
+    "run": 2,
+    "content_ms": 658,
+    "usable_ms": 1369,
+    "failed": null,
+    "requests": 3,
+    "raw_bytes": 50981,
+    "gzip_bytes": 10047,
+    "js_gzip_bytes": 6330,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   }
+  ],
+  "search_far": [
+   {
+    "run": 0,
+    "search_ms": 8,
+    "failed": null
+   },
+   {
+    "run": 1,
+    "search_ms": 9,
+    "failed": null
+   },
+   {
+    "run": 2,
+    "search_ms": 7,
+    "failed": null
+   }
+  ]
+ },
+ "spidder": {
+  "load_far": [
+   {
+    "run": 0,
+    "content_ms": 1262,
+    "usable_ms": 1356,
+    "failed": null,
+    "requests": 3,
+    "raw_bytes": 33111,
+    "gzip_bytes": 8675,
+    "js_gzip_bytes": 6330,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   },
+   {
+    "run": 1,
+    "content_ms": 1251,
+    "usable_ms": 1317,
+    "failed": null,
+    "requests": 3,
+    "raw_bytes": 33111,
+    "gzip_bytes": 8675,
+    "js_gzip_bytes": 6330,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   },
+   {
+    "run": 2,
+    "content_ms": 1266,
+    "usable_ms": 1358,
+    "failed": null,
+    "requests": 3,
+    "raw_bytes": 33111,
+    "gzip_bytes": 8675,
+    "js_gzip_bytes": 6330,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   }
+  ],
+  "search_far": [
+   {
+    "run": 0,
+    "search_ms": 7,
+    "failed": null
+   },
+   {
+    "run": 1,
+    "search_ms": 8,
+    "failed": null
+   },
+   {
+    "run": 2,
+    "search_ms": 9,
+    "failed": null
+   }
+  ]
+ },
+ "pyodide": {
+  "load_far": [
+   {
+    "run": 0,
+    "content_ms": 9215,
+    "usable_ms": 9331,
+    "failed": null,
+    "requests": 8,
+    "raw_bytes": 13544795,
+    "gzip_bytes": 6400984,
+    "js_gzip_bytes": 268687,
+    "wasm_gzip_bytes": 6104479,
+    "ws_bytes": 0
+   },
+   {
+    "run": 1,
+    "content_ms": 8843,
+    "usable_ms": 8913,
+    "failed": null,
+    "requests": 8,
+    "raw_bytes": 13544795,
+    "gzip_bytes": 6400984,
+    "js_gzip_bytes": 268687,
+    "wasm_gzip_bytes": 6104479,
+    "ws_bytes": 0
+   },
+   {
+    "run": 2,
+    "content_ms": 9384,
+    "usable_ms": 9470,
+    "failed": null,
+    "requests": 8,
+    "raw_bytes": 13544795,
+    "gzip_bytes": 6400984,
+    "js_gzip_bytes": 268687,
+    "wasm_gzip_bytes": 6104479,
+    "ws_bytes": 0
+   }
+  ],
+  "search_far": [
+   {
+    "run": 0,
+    "search_ms": 12,
+    "failed": null
+   },
+   {
+    "run": 1,
+    "search_ms": 12,
+    "failed": null
+   },
+   {
+    "run": 2,
+    "search_ms": 15,
+    "failed": null
+   }
+  ]
+ },
+ "streamlit": {
+  "load_far": [
+   {
+    "run": 0,
+    "content_ms": 4625,
+    "usable_ms": 5136,
+    "failed": null,
+    "requests": 28,
+    "raw_bytes": 2867651,
+    "gzip_bytes": 1083655,
+    "js_gzip_bytes": 530160,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 14646
+   },
+   {
+    "run": 1,
+    "content_ms": 4629,
+    "usable_ms": 5114,
+    "failed": null,
+    "requests": 28,
+    "raw_bytes": 2867651,
+    "gzip_bytes": 1083655,
+    "js_gzip_bytes": 530160,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 14646
+   },
+   {
+    "run": 2,
+    "content_ms": 4656,
+    "usable_ms": 5181,
+    "failed": null,
+    "requests": 28,
+    "raw_bytes": 2867651,
+    "gzip_bytes": 1083655,
+    "js_gzip_bytes": 530160,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 14646
+   }
+  ],
+  "search_far": [
+   {
+    "run": 0,
+    "search_ms": 399,
+    "failed": null
+   },
+   {
+    "run": 1,
+    "search_ms": 384,
+    "failed": null
+   },
+   {
+    "run": 2,
+    "search_ms": 393,
+    "failed": null
+   }
+  ]
+ },
+ "gradio": {
+  "load_far": [
+   {
+    "run": 0,
+    "content_ms": 3963,
+    "usable_ms": 4733,
+    "failed": null,
+    "requests": 45,
+    "raw_bytes": 796199,
+    "gzip_bytes": 355841,
+    "js_gzip_bytes": 184331,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   },
+   {
+    "run": 1,
+    "content_ms": 3937,
+    "usable_ms": 4704,
+    "failed": null,
+    "requests": 45,
+    "raw_bytes": 796199,
+    "gzip_bytes": 355841,
+    "js_gzip_bytes": 184331,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   },
+   {
+    "run": 2,
+    "content_ms": 3947,
+    "usable_ms": 4698,
+    "failed": null,
+    "requests": 45,
+    "raw_bytes": 796199,
+    "gzip_bytes": 355841,
+    "js_gzip_bytes": 184331,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   }
+  ],
+  "search_far": [
+   {
+    "run": 0,
+    "search_ms": 644,
+    "failed": null
+   },
+   {
+    "run": 1,
+    "search_ms": 643,
+    "failed": null
+   },
+   {
+    "run": 2,
+    "search_ms": 649,
+    "failed": null
+   }
+  ]
+ },
+ "dash": {
+  "load_far": [
+   {
+    "run": 0,
+    "content_ms": 2331,
+    "usable_ms": 2811,
+    "failed": null,
+    "requests": 17,
+    "raw_bytes": 1258412,
+    "gzip_bytes": 260267,
+    "js_gzip_bytes": 253607,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   },
+   {
+    "run": 1,
+    "content_ms": 2312,
+    "usable_ms": 2771,
+    "failed": null,
+    "requests": 17,
+    "raw_bytes": 1258412,
+    "gzip_bytes": 260269,
+    "js_gzip_bytes": 253607,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   },
+   {
+    "run": 2,
+    "content_ms": 2306,
+    "usable_ms": 2733,
+    "failed": null,
+    "requests": 17,
+    "raw_bytes": 1258412,
+    "gzip_bytes": 260267,
+    "js_gzip_bytes": 253607,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 0
+   }
+  ],
+  "search_far": [
+   {
+    "run": 0,
+    "search_ms": 354,
+    "failed": null
+   },
+   {
+    "run": 1,
+    "search_ms": 350,
+    "failed": null
+   },
+   {
+    "run": 2,
+    "search_ms": 351,
+    "failed": null
+   }
+  ]
+ },
+ "nicegui": {
+  "load_far": [
+   {
+    "run": 0,
+    "content_ms": 1927,
+    "usable_ms": 3228,
+    "failed": null,
+    "requests": 15,
+    "raw_bytes": 1544003,
+    "gzip_bytes": 447843,
+    "js_gzip_bytes": 360569,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 75905
+   },
+   {
+    "run": 1,
+    "content_ms": 2052,
+    "usable_ms": 3305,
+    "failed": null,
+    "requests": 15,
+    "raw_bytes": 1544003,
+    "gzip_bytes": 447842,
+    "js_gzip_bytes": 360569,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 53484
+   },
+   {
+    "run": 2,
+    "content_ms": 2052,
+    "usable_ms": 3421,
+    "failed": null,
+    "requests": 15,
+    "raw_bytes": 1544003,
+    "gzip_bytes": 447842,
+    "js_gzip_bytes": 360569,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 76885
+   }
+  ],
+  "search_far": [
+   {
+    "run": 0,
+    "search_ms": 331,
+    "failed": null
+   },
+   {
+    "run": 1,
+    "search_ms": 349,
+    "failed": null
+   },
+   {
+    "run": 2,
+    "search_ms": 331,
+    "failed": null
+   }
+  ]
+ },
+ "reflex": {
+  "load_far": [
+   {
+    "run": 0,
+    "content_ms": 672,
+    "usable_ms": 2994,
+    "failed": null,
+    "requests": 11,
+    "raw_bytes": 1563472,
+    "gzip_bytes": 345041,
+    "js_gzip_bytes": 257427,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 8809
+   },
+   {
+    "run": 1,
+    "content_ms": 652,
+    "usable_ms": 2937,
+    "failed": null,
+    "requests": 12,
+    "raw_bytes": 1563620,
+    "gzip_bytes": 345179,
+    "js_gzip_bytes": 257427,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 15158
+   },
+   {
+    "run": 2,
+    "content_ms": 654,
+    "usable_ms": 2975,
+    "failed": null,
+    "requests": 12,
+    "raw_bytes": 1563620,
+    "gzip_bytes": 345180,
+    "js_gzip_bytes": 257427,
+    "wasm_gzip_bytes": 0,
+    "ws_bytes": 15158
+   }
+  ],
+  "search_far": [
+   {
+    "run": 0,
+    "search_ms": 625,
+    "failed": null
+   },
+   {
+    "run": 1,
+    "search_ms": 625,
+    "failed": null
+   },
+   {
+    "run": 2,
+    "search_ms": 624,
+    "failed": null
+   }
+  ]
+ }
+}

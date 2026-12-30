@@ -1,0 +1,82 @@
+{
+ "spidder": {
+  "users": 30,
+  "changes": 600,
+  "wall_ms": 5384,
+  "p50_ms": 245,
+  "p95_ms": 453,
+  "max_ms": 672,
+  "server_cpu_s": 0.0,
+  "server_cpu_pct_of_one_core": 0.0
+ },
+ "spidder-prerender": {
+  "users": 30,
+  "changes": 600,
+  "wall_ms": 5883,
+  "p50_ms": 269,
+  "p95_ms": 482,
+  "max_ms": 738,
+  "server_cpu_s": 0.0,
+  "server_cpu_pct_of_one_core": 0.0
+ },
+ "pyodide": {
+  "users": 30,
+  "changes": 600,
+  "wall_ms": 10009,
+  "p50_ms": 457,
+  "p95_ms": 823,
+  "max_ms": 1020,
+  "server_cpu_s": 0.0,
+  "server_cpu_pct_of_one_core": 0.0
+ },
+ "streamlit": {
+  "users": 30,
+  "changes": 600,
+  "wall_ms": 36069,
+  "p50_ms": 1810,
+  "p95_ms": 2559,
+  "max_ms": 3015,
+  "server_cpu_s": 22.79,
+  "server_cpu_pct_of_one_core": 63.2
+ },
+ "gradio": {
+  "users": 30,
+  "changes": 600,
+  "wall_ms": 22568,
+  "p50_ms": 1059,
+  "p95_ms": 1590,
+  "max_ms": 1932,
+  "server_cpu_s": 6.7,
+  "server_cpu_pct_of_one_core": 29.7
+ },
+ "dash": {
+  "users": 30,
+  "changes": 600,
+  "wall_ms": 18911,
+  "p50_ms": 858,
+  "p95_ms": 1726,
+  "max_ms": 2605,
+  "server_cpu_s": 4.65,
+  "server_cpu_pct_of_one_core": 24.6
+ },
+ "nicegui": {
+  "users": 30,
+  "changes": 600,
+  "wall_ms": 12103,
+  "p50_ms": 496,
+  "p95_ms": 1197,
+  "max_ms": 2254,
+  "server_cpu_s": 4.77,
+  "server_cpu_pct_of_one_core": 39.4
+ },
+ "reflex": {
+  "users": 30,
+  "changes": 600,
+  "wall_ms": 11114,
+  "p50_ms": 501,
+  "p95_ms": 815,
+  "max_ms": 1323,
+  "server_cpu_s": 0.99,
+  "server_cpu_pct_of_one_core": 8.9
+ }
+}

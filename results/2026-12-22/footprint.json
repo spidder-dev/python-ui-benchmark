@@ -1,0 +1,54 @@
+{
+ "spidder": {
+  "app_lines": 18,
+  "table_app_lines": 19,
+  "install_mb": 17.2,
+  "packages": 2,
+  "first_build_download_mb": 103.9,
+  "server_start_s": 0.21,
+  "build_s": 0.17
+ },
+ "streamlit": {
+  "app_lines": 8,
+  "table_app_lines": 8,
+  "install_mb": 396.2,
+  "packages": 34,
+  "server_start_s": 0.53
+ },
+ "pyodide": {
+  "app_lines": 33,
+  "table_app_lines": 31,
+  "install_mb": 13.2,
+  "packages": 1,
+  "server_start_s": 0.21,
+  "build_s": 0.0
+ },
+ "gradio": {
+  "app_lines": 14,
+  "table_app_lines": 15,
+  "install_mb": 257.4,
+  "packages": 53,
+  "server_start_s": 1.81
+ },
+ "dash": {
+  "app_lines": 16,
+  "table_app_lines": 17,
+  "install_mb": 101.2,
+  "packages": 29,
+  "server_start_s": 0.41
+ },
+ "nicegui": {
+  "app_lines": 17,
+  "table_app_lines": 16,
+  "install_mb": 83.7,
+  "packages": 49,
+  "server_start_s": 0.64
+ },
+ "reflex": {
+  "app_lines": 27,
+  "table_app_lines": 25,
+  "install_mb": 55.5,
+  "packages": 41,
+  "server_start_s": 3.23
+ }
+}
